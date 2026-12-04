@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "project": "orca-flow",
+  "orcaRepo": "name:orca-flow",
+  "baseBranch": "main",
+  "tracker": {
+    "type": "scratch",
+    "dir": ".scratch"
+  },
+  "agents": {
+    "defaultLead": "claude",
+    "allowedWorkers": ["claude", "codex", "antigravity"],
+    "maxConcurrentWorkers": 3,
+    "tokenBudget": 150000,
+    "maxGateRuns": 2,
+    "maxRepairRounds": 3,
+    "worktreeMode": "new-top-level"
+  },
+  "commands": {
+    "bootstrap": "true",
+    "doctor": "node -v",
+    "gate": "node bin/oflow.mjs gate",
+    "fullCheck": "npm test",
+    "verify": "node bin/oflow.mjs site --check"
+  },
+  "gate": {
+    "preset": "custom",
+    "ignorePaths": [
+      "README.md",
+      "AGENTS.md",
+      "LICENSE",
+      ".gitignore",
+      ".github/**",
+      "skills/**",
+      "references/**",
+      "site/**"
+    ],
+    "lineLimits": {
+      "code": 300,
+      "ui": 400,
+      "test": 800
+    },
+    "baselineFile": ".orca-flow-ratchet.txt"
+  },
+  "verifyIsolation": {
+    "portEnv": "VERIFY_PORT",
+    "dbEnv": "VERIFY_DATABASE_URL"
+  },
+  "criticalPaths": [
+    "src/install.mjs",
+    "src/lock.mjs",
+    "src/git.mjs"
+  ],
+  "riskTriggers": [
+    "public-contract",
+    "cross-module-boundary",
+    "auth-or-permissions",
+    "persistence-or-migration",
+    "concurrency-or-retries",
+    "external-webhook"
+  ]
+}

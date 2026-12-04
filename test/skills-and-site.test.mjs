@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { KIT_ROOT } from "../src/config.mjs";
+import { discoverKitSkills } from "../src/install.mjs";
+
+test("all 11 skills and 4 checklists exist with portable paths and correct invocation mode", () => {
+  const skills = discoverKitSkills(KIT_ROOT);
+  assert.equal(skills.length, 11);
+
+  const modelInvoked = skills.filter((s) => s.modelInvoked).map((s) => s.name).sort();
+  assert.deepEqual(modelInvoked, ["architecture", "build-ticket", "debug", "verify-app"]);
+
+  for (const s of skills) {
+    const body = readFileSync(join(s.dir, "SKILL.md"), "utf8");
+    assert.doesNotMatch(body, /\/Users\/|\/home\/[a-z]/i, `Hardcoded user home path in ${s.name}`);
+  }
+
+  for (const file of ["security.md", "migrations.md", "performance.md", "ui-a11y.md"]) {
+    assert.equal(existsSync(join(KIT_ROOT, "references", "checklists", file)), true);
+  }
+});
+
+test("landing page has complete EN and VI translations for every data-i18n key", async () => {
+  const html = readFileSync(join(KIT_ROOT, "site", "index.html"), "utf8");
+  const i18nJs = readFileSync(join(KIT_ROOT, "site", "i18n.js"), "utf8");
+  const keys = [...html.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(keys.length >= 25);
+
+  const enBlock = i18nJs.slice(i18nJs.indexOf("en: {"), i18nJs.indexOf("vi: {"));
+  const viBlock = i18nJs.slice(i18nJs.indexOf("vi: {"));
+
+  for (const k of keys) {
+    assert.equal(enBlock.includes(`"${k}"`), true, `Missing EN key: ${k}`);
+    assert.equal(viBlock.includes(`"${k}"`), true, `Missing VI key: ${k}`);
+  }
+});

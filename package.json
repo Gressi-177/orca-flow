@@ -1,0 +1,23 @@
+{
+  "name": "orca-flow",
+  "version": "0.1.0",
+  "description": "Portable multi-agent engineering workflow CLI & 11-skill kit for Orca (Claude, Codex, Antigravity).",
+  "homepage": "https://gressi-177.github.io/orca-flow/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Gressi-177/orca-flow.git"
+  },
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "oflow": "./bin/oflow.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "gate": "node bin/oflow.mjs gate",
+    "site": "node bin/oflow.mjs site"
+  }
+}
