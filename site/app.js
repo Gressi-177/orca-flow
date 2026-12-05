@@ -8,9 +8,8 @@ import {
 import { initCinema, renderCinemaSteps } from "./cinema.js";
 import { initPlaybook, renderPlaybook } from "./playbook.js";
 
-const isWin = typeof navigator !== "undefined" && /Win/i.test(navigator.userAgent || "");
 const state = {
-  lang: "en", theme: "dark", cliMode: isWin ? "win" : "unix", wtId: "auth", autoAde: false,
+  lang: "en", theme: "dark", cliMode: "npx", wtId: "auth", autoAde: false,
   activeAgents: ["claude", "codex", "antigravity"],
   signals: new Set(["auth"]), stack: "node-ts", cat: "all", query: "", expanded: false, cmdIdx: 0, cmdQuery: ""
 };

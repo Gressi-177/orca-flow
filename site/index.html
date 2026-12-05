@@ -38,6 +38,7 @@
           <button id="langEn" class="lang-btn active" type="button">EN</button>
           <button id="langVi" class="lang-btn" type="button">VI</button>
         </div>
+        <a href="https://www.npmjs.com/package/orca-flow" class="ctrl-btn mono" target="_blank" rel="noopener noreferrer" aria-label="npm package">npm</a>
         <a href="https://github.com/Gressi-177/orca-flow" class="ctrl-btn" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" />
@@ -68,14 +69,13 @@
 
         <div class="cli-box hero-stagger">
           <div class="cli-tabs">
-            <button class="tab-btn" data-cli="npx" type="button" data-i18n="hero.modeNpx">npx (1-Line)</button>
-            <button class="tab-btn active" data-cli="unix" type="button" data-i18n="hero.modeUnix">macOS / Linux</button>
+            <button class="tab-btn active" data-cli="npx" type="button" data-i18n="hero.modeNpx">npx (1-Line)</button>
+            <button class="tab-btn" data-cli="unix" type="button" data-i18n="hero.modeUnix">macOS / Linux</button>
             <button class="tab-btn" data-cli="win" type="button" data-i18n="hero.modeWin">Windows</button>
             <button class="tab-btn" data-cli="init" type="button" data-i18n="hero.modeInit">Init Repo</button>
           </div>
           <div class="cli-line-row">
-            <pre class="cli-pre"><code class="mono" id="heroCliCode">git clone https://github.com/Gressi-177/orca-flow ~/.orca-flow
-npm --prefix ~/.orca-flow link &amp;&amp; oflow install</code></pre>
+            <pre class="cli-pre"><code class="mono" id="heroCliCode">npx orca-flow@latest install --agents auto</code></pre>
             <button id="heroCopyCmd" class="copy-mini mono" type="button" data-i18n="hero.copyCmd">Copy</button>
           </div>
         </div>

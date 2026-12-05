@@ -1,5 +1,11 @@
 # orca-flow (`oflow`)
 
+[![npm version](https://img.shields.io/npm/v/orca-flow?color=2563eb)](https://www.npmjs.com/package/orca-flow)
+[![npm downloads](https://img.shields.io/npm/dm/orca-flow?color=16a34a)](https://www.npmjs.com/package/orca-flow)
+[![CI](https://github.com/Gressi-177/orca-flow/actions/workflows/ci.yml/badge.svg)](https://github.com/Gressi-177/orca-flow/actions/workflows/ci.yml)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22.0.0-339933)](https://github.com/Gressi-177/orca-flow/blob/main/package.json)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Gressi-177/orca-flow/blob/main/LICENSE)
+
 > **One portable multi-agent engineering workflow CLI + 11 surgical skills for Orca (`Claude` · `Codex` · `Antigravity`).**
 >
 > Live interactive docs & playbook: https://gressi-177.github.io/orca-flow/
@@ -18,10 +24,12 @@
 
 ## Quickstart
 
-### One-Line via `npx`
+### Install via `npx` or `npm`
 
 ```sh
 npx orca-flow@latest install --agents auto
+# or install `oflow` globally:
+npm install -g orca-flow && oflow install --agents auto
 ```
 
 ### macOS / Linux (From Source)
