@@ -11,7 +11,7 @@ import { initPlaybook, renderPlaybook } from "./playbook.js";
 const state = {
   lang: "en", theme: "dark", cliMode: "audit", wtId: "stats", autoAde: false,
   activeAgents: ["claude", "codex", "antigravity"],
-  signals: new Set(["auth"]), stack: "node-ts", cat: "all", query: "", expanded: false, cmdIdx: 0, cmdQuery: ""
+  signals: new Set(["auth"]), stack: "node-ts", cat: "all", query: "", expanded: true, cmdIdx: 0, cmdQuery: ""
 };
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -251,7 +251,7 @@ function bindEvents() {
   $$("[data-cat]").forEach((b) => b.onclick = () => { state.cat = b.dataset.cat; if (state.cat === "all") state.expanded = true; renderDirectory(); });
   $("#dirExpandBtn").onclick = () => { state.expanded = !state.expanded; renderDirectory(); };
   $("#dirSearch").oninput = (e) => { state.query = e.target.value; renderDirectory(); };
-  $("#dirResetBtn").onclick = () => { state.query = ""; state.cat = "all"; state.expanded = false; $("#dirSearch").value = ""; renderDirectory(); };
+  $("#dirResetBtn").onclick = () => { state.query = ""; state.cat = "all"; state.expanded = true; $("#dirSearch").value = ""; renderDirectory(); };
   $("#cmdkBtn").onclick = openCmdk; $("#cmdkModal").onclick = (e) => { if (e.target.id === "cmdkModal") closeCmdk(); };
   $("#cmdkInput").oninput = (e) => { state.cmdQuery = e.target.value; state.cmdIdx = 0; renderCmdk(); };
   document.addEventListener("keydown", (e) => {
