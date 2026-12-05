@@ -1,8 +1,10 @@
 import { createReadStream, existsSync, readdirSync, statSync } from "node:fs";
+import os from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import { loadConfig } from "./config.mjs";
+import { runHostStats } from "./stats-host.mjs";
 
 const BUILTIN_COMMANDS = new Set([
   "clear", "compact", "config", "context", "cost", "doctor", "exit", "help",
@@ -54,7 +56,12 @@ export async function analyzeTranscript(transcriptPath, { cwd } = {}) {
     const rl = createInterface({ input: createReadStream(file), crlfDelay: Infinity });
     for await (const line of rl) {
       if (!line.trim()) continue;
-      const rec = JSON.parse(line);
+      let rec;
+      try {
+        rec = JSON.parse(line);
+      } catch {
+        continue;
+      }
       const isSub = file !== abs || rec.isSidechain === true;
       const target = isSub ? subagents : main;
 
@@ -160,7 +167,8 @@ function collectTranscriptFiles(dir) {
     if (entry.isDirectory()) {
       if (entry.name === "subagents") continue;
       found.push(...collectTranscriptFiles(full));
-    } else if (entry.isFile() && entry.name.endsWith(".jsonl")) {
+    } else if (entry.isFile() && entry.name.endsWith(".jsonl") && entry.name !== "transcript_full.jsonl") {
+      if (full.includes(".system_generated") && entry.name !== "transcript.jsonl") continue;
       found.push(full);
     }
   }
@@ -214,12 +222,14 @@ export async function analyzeDirectory(dirPath, { cwd } = {}) {
   return { dir: absDir, totalSessions: sessions.length, totalBreaches, vendors, sessions };
 }
 
-export async function runStats(argv, { cwd = process.cwd() } = {}) {
+export async function runStats(argv = [], { cwd = process.cwd(), home = os.homedir() } = {}) {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
     options: {
       dir: { type: "string" },
+      days: { type: "string", default: "30" },
+      all: { type: "boolean", default: false },
       compare: { type: "boolean", default: false },
       strict: { type: "boolean", default: false },
       json: { type: "boolean", default: false },
@@ -227,6 +237,13 @@ export async function runStats(argv, { cwd = process.cwd() } = {}) {
   });
   const target = positionals[0];
   const dirArg = values.dir || (target && existsSync(resolve(cwd, target)) && statSync(resolve(cwd, target)).isDirectory() ? target : null);
+  if (!target && !dirArg) {
+    const days = Number.parseInt(values.days, 10);
+    if (!Number.isInteger(days) || days < 0) {
+      throw new Error(`--days must be a non-negative integer; got "${values.days}".`);
+    }
+    return runHostStats({ cwd, home, days, all: values.all, strict: values.strict, json: values.json });
+  }
   if (dirArg) {
     const report = await analyzeDirectory(resolve(cwd, dirArg), { cwd });
     if (values.json) {

@@ -9,7 +9,7 @@ import { initCinema, renderCinemaSteps } from "./cinema.js";
 import { initPlaybook, renderPlaybook } from "./playbook.js";
 
 const state = {
-  lang: "en", theme: "dark", cliMode: "npx", wtId: "auth", autoAde: false,
+  lang: "en", theme: "dark", cliMode: "audit", wtId: "stats", autoAde: false,
   activeAgents: ["claude", "codex", "antigravity"],
   signals: new Set(["auth"]), stack: "node-ts", cat: "all", query: "", expanded: false, cmdIdx: 0, cmdQuery: ""
 };
@@ -50,19 +50,16 @@ const renderCliMode = () => { setAct("[data-cli]", "cli", state.cliMode); $("#he
 function renderAde(animate = true) {
   const wt = ADE_WORKTREES.find((w) => w.id === state.wtId) || ADE_WORKTREES[0];
   const side = $("#adeSidebarList");
-  const drawSide = () => {
-    side.replaceChildren();
-    ADE_WORKTREES.forEach((item) => {
-      const b = make("button", `wt-btn ${item.id === wt.id ? "active" : ""}`);
-      b.type = "button"; b.dataset.flipId = `wt-${item.id}`;
-      const top = make("div", "wt-top");
-      top.append(make("span", "mono", item.branch), make("span", `pill ${item.tone} mono`, item.status));
-      b.append(top, make("div", "wt-model mono", item.model));
-      b.onclick = () => { if (state.autoAde) toggleAutoAde(false); state.wtId = item.id; renderAde(true); };
-      side.append(b);
-    });
-  };
-  if (animate) flipUpdate("#adeSidebarList .wt-btn", drawSide); else drawSide();
+  side.replaceChildren();
+  ADE_WORKTREES.forEach((item) => {
+    const b = make("button", `wt-btn ${item.id === wt.id ? "active" : ""}`);
+    b.type = "button";
+    const top = make("div", "wt-top");
+    top.append(make("span", "mono", item.branch), make("span", `pill ${item.tone} mono`, item.status));
+    b.append(top, make("div", "wt-model mono", item.model));
+    b.onclick = () => { if (state.autoAde) toggleAutoAde(false); state.wtId = item.id; renderAde(true); };
+    side.append(b);
+  });
 
   const badge = $("#adeActiveBranch"); badge.textContent = wt.branch; badge.className = `pill ${wt.tone} mono`;
   const term = $("#adeTerminal"); term.replaceChildren();
@@ -87,7 +84,7 @@ function toggleAutoAde(force) {
     autoTimer = setInterval(() => {
       const i = ADE_WORKTREES.findIndex((w) => w.id === state.wtId);
       state.wtId = ADE_WORKTREES[(i + 1) % ADE_WORKTREES.length].id; renderAde(true);
-    }, 3600);
+    }, 3400);
   }
 }
 
@@ -102,8 +99,8 @@ function renderPipeline(animate = false) {
     laneEl.textContent = state.lang === "vi" ? "LUỒNG TỐI TRỌNG (CRITICAL)" : "CRITICAL PATH LANE";
     laneEl.style.color = "var(--amber)";
     gateEl.textContent = solo
-      ? (state.lang === "vi" ? "1x Review độc lập + Duyệt Tay/Mobile" : "1x Fresh-Context Review + Human Approve")
-      : (state.lang === "vi" ? "1x Review chéo AI + Duyệt Tay/Mobile" : "1x Cross-Vendor AI + Human Approve");
+      ? (state.lang === "vi" ? "1x Review độc lập + Duyệt Tay" : "1x Fresh-Context Review + Human Approve")
+      : (state.lang === "vi" ? "1x Review chéo AI + Duyệt Tay" : "1x Cross-Vendor AI + Human Approve");
   } else if (std) {
     laneEl.textContent = state.lang === "vi" ? "LUỒNG TIÊU CHUẨN" : "STANDARD FEATURE LANE";
     laneEl.style.color = "var(--cyan)";
@@ -111,15 +108,15 @@ function renderPipeline(animate = false) {
       ? (state.lang === "vi" ? "Gate cục bộ + 1x Review độc lập" : "Local Gate + 1x Fresh-Context Review")
       : (state.lang === "vi" ? "Gate cục bộ + 1x Review chéo AI" : "Local Gate + 1x Cross-Vendor Review");
   } else {
-    laneEl.textContent = state.lang === "vi" ? "LUỒNG NHANH (FAST)" : "FAST LANE (<= 50 LOC)";
-    laneEl.style.color = "var(--green)"; gateEl.textContent = state.lang === "vi" ? "Gate thay đổi + Tự mở PR" : "Changed Gate + Solo PR";
+    laneEl.textContent = state.lang === "vi" ? "LUỒNG NHANH (FAST)" : "FAST LANE (DOCS ONLY)";
+    laneEl.style.color = "var(--green)"; gateEl.textContent = state.lang === "vi" ? "Gate thay đổi + Tự mở PR" : "Changed Gate + Fast-Lane PR";
   }
   const stepper = $("#pipeStepper"); stepper.replaceChildren();
   PIPELINE_STAGES.forEach((st, idx) => {
     const bypassed = !crit && !std && idx === 3, isHuman = crit && idx >= 3;
     const revSub = solo ? t("pipe.stSolo") : t("pipe.stPeer");
     const subTxt = bypassed ? t("pipe.stSkip") : idx === 3 ? revSub : isHuman ? t("pipe.stHuman") : t("pipe.stRun");
-    const label = idx === 3 && !bypassed && solo ? (state.lang === "vi" ? "04 Review độc lập" : "04 Fresh-Ctx") : st[state.lang];
+    const label = idx === 3 && !bypassed && solo ? (state.lang === "vi" ? "04 Độc lập" : "04 Fresh-Ctx") : st[state.lang];
     const node = make("div", `step-node mono ${isHuman ? "human" : bypassed ? "bypassed" : "active"}`);
     node.append(make("span", "", label), make("span", `pill ${bypassed ? "rose" : isHuman ? "amber" : "green"} mono`, subTxt));
     stepper.append(node);
@@ -177,7 +174,7 @@ function renderDirectory() {
   flipUpdate("#dirBody .dir-row", () => {
     body.replaceChildren();
     visible.forEach((item) => {
-      const tr = make("tr", "dir-row"); tr.dataset.flipId = item.id;
+      const tr = make("tr", "dir-row");
       const tTd = make("td"); tTd.append(make("span", `pill ${tones[item.surface] || "cyan"} mono`, item.budget));
       const btn = make("button", "copy-mini mono", t("hero.copyCmd")); btn.type = "button";
       btn.onclick = (e) => { e.stopPropagation(); copyText(item.cmd); };
@@ -191,10 +188,11 @@ function renderDirectory() {
 
 function getCmdkItems() {
   const acts = [
-    ["01 · Kịch bản 4 Chặng", "01 · How It Works (4-Phase)", "JUMP", () => scrollToTarget("#cinema")],
-    ["02 · Cách dùng & Mẫu Copy", "02 · Playbook & Templates", "JUMP", () => scrollToTarget("#playbook")],
-    ["03 · Cơ chế khóa & .orca-flow.json", "03 · Guardrails & Config", "JUMP", () => scrollToTarget("#guardrails")],
-    ["04 · Bảng tra cứu 32 mục", "04 · Catalog (32 Assets)", "JUMP", () => scrollToTarget("#directory")],
+    ["01 · 4 Trụ cột Lõi", "01 · 4 Core Pillars", "JUMP", () => scrollToTarget("#pillars")],
+    ["02 · Vòng đời 4 Chặng", "02 · Lifecycle (4-Phase)", "JUMP", () => scrollToTarget("#cinema")],
+    ["03 · Cách dùng & Mẫu Copy", "03 · Playbook & Recipes", "JUMP", () => scrollToTarget("#playbook")],
+    ["04 · Cơ chế khóa & .orca-flow.json", "04 · Guardrails & Config", "JUMP", () => scrollToTarget("#guardrails")],
+    ["05 · Bảng tra cứu 34 mục", "05 · Catalog (34 Assets)", "JUMP", () => scrollToTarget("#directory")],
     ["Đổi Sáng / Tối", "Toggle Dark / Light Theme", "ACTION", toggleTheme],
     ["Switch Language: EN / VI", "Switch Language: EN / VI", "ACTION", () => setLang(state.lang === "en" ? "vi" : "en")]
   ].map(([vi, en, tag, fn]) => ({ label: state.lang === "vi" ? vi : en, tag, fn }));
@@ -222,7 +220,10 @@ function toggleTheme() {
 function setLang(l) { state.lang = l; renderStaticI18n(); renderCinemaSteps(l); renderPlaybook(l); renderAde(false); renderPipeline(false); renderStack(); renderDirectory(); }
 
 function bindEvents() {
-  $$("a.nav-link, a.hero-jump").forEach((a) => a.onclick = (e) => { e.preventDefault(); scrollToTarget(a.getAttribute("href")); });
+  $$("a.nav-link, a.hero-jump").forEach((a) => {
+    if (!a.getAttribute("href")?.startsWith("#")) return;
+    a.onclick = (e) => { e.preventDefault(); scrollToTarget(a.getAttribute("href")); };
+  });
   $("#langEn").onclick = () => setLang("en"); $("#langVi").onclick = () => setLang("vi"); $("#themeBtn").onclick = toggleTheme;
   $$("[data-cli]").forEach((b) => b.onclick = () => { state.cliMode = b.dataset.cli; renderCliMode(); });
   $("#heroCopyCmd").onclick = () => copyText(CLI_MODES[state.cliMode]);

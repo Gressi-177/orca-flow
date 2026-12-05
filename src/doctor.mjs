@@ -7,6 +7,7 @@ import { parseArgs } from "node:util";
 import { detectInstalledAgents } from "./agents.mjs";
 import { KIT_ROOT, KIT_VERSION, loadConfig } from "./config.mjs";
 import { gitRoot, resolveCommit } from "./git.mjs";
+import { claudeGuardStatus } from "./guard.mjs";
 import { discoverKitSkills } from "./install.mjs";
 
 function hashSkillDir(dir) {
@@ -75,11 +76,12 @@ export function diagnoseEnvironment({
   runCustomDoctor = true,
 } = {}) {
   const checks = [];
-  const major = Number.parseInt(process.versions.node.split(".")[0], 10);
+  const [major, minor] = process.versions.node.split(".").map(Number);
+  const nodeOk = major > 20 || (major === 20 && minor >= 12);
   checks.push(
-    major >= 22
-      ? { id: "node", status: "ok", detail: `Node v${process.versions.node} (>= 22)` }
-      : { id: "node", status: "fail", detail: `Node v${process.versions.node} (< 22 required)` },
+    nodeOk
+      ? { id: "node", status: "ok", detail: `Node v${process.versions.node} (>= 20.12)` }
+      : { id: "node", status: "fail", detail: `Node v${process.versions.node} (< 20.12 required)` },
   );
 
   const root = gitRoot(cwd);
@@ -136,6 +138,16 @@ export function diagnoseEnvironment({
             ? { id: "claude-md", status: "ok", detail: "CLAUDE.md present" }
             : { id: "claude-md", status: "warn", detail: "missing CLAUDE.md symlink" },
         );
+        const projGuard = claudeGuardStatus({ cwd: root, home, global: false });
+        const globGuard = claudeGuardStatus({ cwd: root, home, global: true });
+        const guardActive = projGuard.installed || globGuard.installed;
+        checks.push({
+          id: "claude-guard",
+          status: "ok",
+          detail: guardActive
+            ? `PreToolUse guard active (${projGuard.installed ? "project" : "global"})`
+            : 'optional PreToolUse guard off (run "oflow guard install")',
+        });
       }
     }
 

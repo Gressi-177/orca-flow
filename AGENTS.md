@@ -4,7 +4,7 @@ Portable multi-agent workflow CLI (`oflow`), 11 skills, and static bilingual lan
 
 ## Rules
 
-- Keep source modules in `src/` under 300 code lines with zero external npm dependencies (Node >= 22 built-ins only).
+- Keep source modules in `src/` under 300 code lines with zero external npm dependencies (Node >= 20.12 built-ins only).
 - `AGENTS.md` overrides installed skills.
 - Never write absolute `/Users/` or `/home/` paths inside `skills/`.
 - Local gate: `npm run gate` (`node bin/oflow.mjs gate`). Full suite: `npm test`.

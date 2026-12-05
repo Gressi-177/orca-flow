@@ -8,9 +8,11 @@ import { scanEfforts } from "./status.mjs";
 import { materializeGithubIssue, parseGithubIssueRef } from "./tracker-github.mjs";
 import { checkWaveConflicts, findScopeOverlap, formatWaveReport, parseTouches } from "./wave.mjs";
 
+import { dispatchStandaloneWorktree, hasOrcaCli } from "./worktree-runner.mjs";
+
 const CLAUDE_MODELS = {
-  sonnet: "claude-sonnet-5-5",
-  opus: "claude-opus-5-5",
+  sonnet: "sonnet",
+  opus: "opus",
 };
 
 function extractField(text, name) {
@@ -182,7 +184,7 @@ export function buildWorkerPlan(ticketInput, { type = "feat", cwd = process.cwd(
     `Do not spawn nested orchestrators. Run oflow gate, ${reviewKind} oflow review run --author ${ticket.agent}, open PR with oflow pr, then report worker_done and stop.`,
   ].join(" ");
 
-  return { config, ticket, name, verifyPort, args, brief };
+  return { root, config, ticket, name, verifyPort, args, brief };
 }
 
 /**
@@ -233,7 +235,30 @@ function getActiveWorkerCount() {
   }
 }
 
-export async function runWorker(argv, { cwd = process.cwd(), ghRunner } = {}) {
+function resolveWorkerMode(rawMode = "auto", pathEnv = process.env.PATH ?? "") {
+  if (!["auto", "standalone", "orca"].includes(rawMode)) {
+    throw new Error(`--mode must be auto, standalone, or orca; got "${rawMode}".`);
+  }
+  if (rawMode === "standalone" || rawMode === "orca") return rawMode;
+  return hasOrcaCli(pathEnv) ? "orca" : "standalone";
+}
+
+function launchPlans(plans, { root, mode, type }) {
+  if (mode === "standalone") {
+    for (const plan of plans) {
+      const res = dispatchStandaloneWorktree(plan, { root, type });
+      console.log(`worktree=created mode=standalone branch=${res.branch} dir=${res.worktreeDir}`);
+      console.log(`next: ${res.launchCmd}`);
+    }
+    return;
+  }
+  execFileSync("git", ["fetch", "-q"], { cwd: root, stdio: "inherit" });
+  for (const plan of plans) {
+    execFileSync("orca", plan.args, { cwd: root, input: plan.brief, stdio: ["pipe", "inherit", "inherit"] });
+  }
+}
+
+export async function runWorker(argv, { cwd = process.cwd(), ghRunner, pathEnv = process.env.PATH ?? "" } = {}) {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -243,11 +268,13 @@ export async function runWorker(argv, { cwd = process.cwd(), ghRunner } = {}) {
       max: { type: "string" },
       agent: { type: "string" },
       type: { type: "string", default: "feat" },
+      mode: { type: "string", default: "auto" },
       force: { type: "boolean", default: false },
       "dry-run": { type: "boolean", default: false },
       json: { type: "boolean", default: false },
     },
   });
+  const mode = resolveWorkerMode(values.mode, pathEnv);
 
   if (values.ready) {
     if (positionals.length) throw new Error("Cannot combine a ticket path with --ready.");
@@ -258,7 +285,7 @@ export async function runWorker(argv, { cwd = process.cwd(), ghRunner } = {}) {
         throw new Error(`--max must be a non-negative integer; got "${values.max}".`);
       }
     }
-    const activeCount = values["dry-run"] ? 0 : getActiveWorkerCount();
+    const activeCount = values["dry-run"] || mode === "standalone" ? 0 : getActiveWorkerCount();
     const wave = planReadyWave({ cwd, effort: values.effort, max, type: values.type, agent: values.agent, activeCount });
     if (values.json || values["dry-run"]) {
       console.log(formatWaveReport(wave, { json: values.json }));
@@ -268,30 +295,33 @@ export async function runWorker(argv, { cwd = process.cwd(), ghRunner } = {}) {
       console.log("No conflict-free ready tickets to dispatch.");
       return 0;
     }
-    execFileSync("git", ["fetch", "-q"], { cwd: wave.root, stdio: "inherit" });
-    for (const plan of wave.plans) {
-      execFileSync("orca", plan.args, { cwd: wave.root, input: plan.brief, stdio: ["pipe", "inherit", "inherit"] });
-    }
+    launchPlans(wave.plans, { root: wave.root, mode, type: values.type });
     return 0;
   }
 
   const [ticketPath, ...extra] = positionals;
   if (!ticketPath || extra.length) {
-    throw new Error("Usage: oflow worker (<ticket-path>|#<n>|gh:<n>|--ready) [--effort <e>] [--max <n>] [--agent claude|codex|agy] [--type feat|fix|chore|docs] [--force] [--dry-run]");
+    throw new Error("Usage: oflow worker (<ticket-path>|#<n>|gh:<n>|--ready) [--effort <e>] [--max <n>] [--agent claude|codex|agy] [--type feat|fix|chore|docs] [--mode auto|standalone|orca] [--force] [--dry-run]");
   }
 
   const plan = buildWorkerPlan(ticketPath, { cwd, type: values.type, agent: values.agent, force: values.force, ghRunner });
   if (values["dry-run"]) {
-    console.log(`orca ${plan.args.join(" ")}\n\n${plan.brief}`);
+    if (mode === "standalone") {
+      const res = dispatchStandaloneWorktree(plan, { root: plan.root, type: values.type, dryRun: true });
+      console.log(`mode=standalone branch=${res.branch} dir=${res.worktreeDir}\nnext: ${res.launchCmd}\n\n${plan.brief}`);
+    } else {
+      console.log(`orca ${plan.args.join(" ")}\n\n${plan.brief}`);
+    }
     return 0;
   }
 
-  const activeCount = getActiveWorkerCount();
-  const maxWorkers = plan.config.agents.maxConcurrentWorkers;
-  if (activeCount >= maxWorkers) {
-    throw new Error(`Active Orca workers (${activeCount}) reached limit maxConcurrentWorkers=${maxWorkers}. Wait before starting more.`);
+  if (mode === "orca") {
+    const activeCount = getActiveWorkerCount();
+    const maxWorkers = plan.config.agents.maxConcurrentWorkers;
+    if (activeCount >= maxWorkers) {
+      throw new Error(`Active Orca workers (${activeCount}) reached limit maxConcurrentWorkers=${maxWorkers}. Wait before starting more.`);
+    }
   }
-  execFileSync("git", ["fetch", "-q"], { cwd, stdio: "inherit" });
-  execFileSync("orca", plan.args, { cwd, input: plan.brief, stdio: ["pipe", "inherit", "inherit"] });
+  launchPlans([plan], { root: plan.root, mode, type: values.type });
   return 0;
 }

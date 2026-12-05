@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>orca-flow — One Workflow Kit for Claude, Codex &amp; AGY</title>
+  <title>orca-flow — Deterministic Git Guardrails for Claude Code &amp; Codex</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,13 +18,14 @@
           <line x1="6" y1="3" x2="6" y2="15" /><circle cx="18" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M18 9a9 9 0 0 1-9 9" />
         </svg>
         <span>orca-flow</span>
-        <span class="brand-badge mono" data-i18n="brand.tag">v1.3.0</span>
+        <span class="brand-badge mono" data-i18n="brand.tag">v1.4.0</span>
       </a>
       <nav class="nav-links" aria-label="Main">
-        <a href="#cinema" class="nav-link" data-i18n="nav.cinema">How It Works</a>
+        <a href="#pillars" class="nav-link" data-i18n="nav.pillars">Pillars</a>
+        <a href="#cinema" class="nav-link" data-i18n="nav.cinema">Lifecycle</a>
         <a href="#playbook" class="nav-link" data-i18n="nav.playbook">Playbook</a>
         <a href="#guardrails" class="nav-link" data-i18n="nav.guardrails">Guardrails</a>
-        <a href="#directory" class="nav-link" data-i18n="nav.skills">Catalog (32)</a>
+        <a href="#directory" class="nav-link" data-i18n="nav.skills">Catalog (34)</a>
       </nav>
       <div class="top-controls">
         <button id="cmdkBtn" class="ctrl-btn" type="button" aria-label="Open quick jump">
@@ -60,94 +61,129 @@
       <svg class="ch ch-r" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M6.5 0v13M0 6.5h13"/></svg>
 
       <div class="hero-center">
-        <div class="beam-pill hero-stagger">
-          <span class="beam-spin" aria-hidden="true"></span>
-          <span class="beam-inner mono"><span class="beam-dot"></span><span data-i18n="hero.eyebrow">ONE WORKFLOW KIT FOR CLAUDE · CODEX · AGY</span></span>
+        <div class="beam-pill">
+          <span class="beam-dot" aria-hidden="true"></span>
+          <span class="mono" data-i18n="hero.eyebrow">ZERO-DEPENDENCY CLI · NODE &gt;= 20.12 · MIT</span>
         </div>
-        <h1 class="hero-title hero-stagger" data-i18n="hero.title">Ship multi-AI software on one device.</h1>
-        <p class="hero-sub hero-stagger" data-i18n="hero.sub">Install once on macOS, Linux or Windows — drop into any repo. Isolate features in Orca worktrees, swap vendors on 429 limits, and approve PRs from your phone.</p>
+        <h1 class="hero-title" data-i18n="hero.title">Deterministic Git Guardrails for Claude Code &amp; Codex.</h1>
+        <p class="hero-sub" data-i18n="hero.sub">Block cross-worktree path bleed, leaked secrets, and unreviewed post-rebase edits. Zero npm dependencies — runs in any terminal, IDE, or GitHub Actions runner.</p>
 
-        <div class="cli-box hero-stagger">
+        <div class="cli-box">
           <div class="cli-tabs">
-            <button class="tab-btn active" data-cli="npx" type="button" data-i18n="hero.modeNpx">npx (1-Line)</button>
-            <button class="tab-btn" data-cli="unix" type="button" data-i18n="hero.modeUnix">macOS / Linux</button>
-            <button class="tab-btn" data-cli="win" type="button" data-i18n="hero.modeWin">Windows</button>
-            <button class="tab-btn" data-cli="init" type="button" data-i18n="hero.modeInit">Init Repo</button>
+            <button class="tab-btn active" data-cli="audit" type="button" data-i18n="hero.modeAudit">Audit Sessions (0-Setup)</button>
+            <button class="tab-btn" data-cli="guard" type="button" data-i18n="hero.modeGuard">Lock PreToolUse + Git</button>
+            <button class="tab-btn" data-cli="install" type="button" data-i18n="hero.modeInstall">Sync 11 Skills</button>
+            <button class="tab-btn" data-cli="global" type="button" data-i18n="hero.modeGlobal">Global CLI</button>
           </div>
           <div class="cli-line-row">
-            <pre class="cli-pre"><code class="mono" id="heroCliCode">npx orca-flow@latest install --agents auto</code></pre>
+            <pre class="cli-pre"><code class="mono" id="heroCliCode">npx orca-flow@latest stats</code></pre>
             <button id="heroCopyCmd" class="copy-mini mono" type="button" data-i18n="hero.copyCmd">Copy</button>
           </div>
         </div>
-        <div class="hero-links hero-stagger">
-          <a href="#playbook" class="hero-jump" data-i18n="hero.linkRecipes">Usage Templates -&gt;</a>
-          <a href="#cinema" class="hero-jump" data-i18n="hero.linkFlow">How It Works ↓</a>
+        <div class="hero-links">
+          <a href="#pillars" class="hero-jump" data-i18n="hero.linkPillars">4 Core Pillars ↓</a>
+          <a href="#playbook" class="hero-jump" data-i18n="hero.linkRecipes">Usage Playbook ↓</a>
+          <a href="#directory" class="hero-jump" data-i18n="hero.linkCatalog">All 34 Commands -&gt;</a>
         </div>
       </div>
 
-      <div class="ade-stage">
-        <div class="ade-window" id="adeWindow" aria-label="Interactive Orca ADE Workspace">
-          <div class="ade-bar">
-            <div class="ade-bar-l"><div class="ade-dots" aria-hidden="true"><span></span><span></span><span></span></div><span class="mono" data-i18n="ade.title">ORCA ADE WORKSPACE</span></div>
-            <div class="ade-bar-r">
-              <button id="adeReplayBtn" class="copy-mini mono" type="button" data-i18n="ade.replay">Replay</button>
-              <button id="adeAutoBtn" class="copy-mini mono" type="button" data-i18n="ade.auto">Auto</button>
-              <span id="adeActiveBranch" class="pill green mono">feat/auth-01</span>
-            </div>
+      <div class="ade-window" id="showcaseWindow" aria-label="Interactive orca-flow Console Showcase">
+        <div class="ade-bar">
+          <div class="ade-bar-l"><div class="ade-dots" aria-hidden="true"><span></span><span></span><span></span></div><span class="mono" data-i18n="ade.title">ORCA-FLOW LIVE CONSOLE</span></div>
+          <div class="ade-bar-r">
+            <button id="adeReplayBtn" class="copy-mini mono" type="button" data-i18n="ade.replay">Replay</button>
+            <button id="adeAutoBtn" class="copy-mini mono" type="button" data-i18n="ade.auto">Auto</button>
+            <span id="adeActiveBranch" class="pill green mono">01 · oflow stats</span>
           </div>
-          <div class="ade-grid">
-            <div class="ade-sidebar">
-              <div class="ade-pane-lbl mono" data-i18n="ade.sidebar">WORKTREES (4)</div>
-              <div id="adeSidebarList"></div>
-              <div class="ade-hint mono" data-i18n="ade.clickHint">Click a worktree to watch real oflow output</div>
-            </div>
-            <div class="ade-terminal mono" id="adeTerminal"></div>
-            <div class="ade-inspector">
-              <div class="ade-pane-lbl mono" data-i18n="ade.inspector">TELEMETRY INSPECTOR</div>
-              <div class="ins-card"><div class="ins-k mono" data-i18n="ade.insPatch">Patch-ID Stamp</div><div class="ins-v mono" id="insPatch">e4f9a2b81c</div></div>
-              <div class="ins-card"><div class="ins-k mono" data-i18n="ade.insCtx">Context Budget (150k warn)</div><div class="ins-v mono" id="insCtx">48k / 150k</div><div class="ctx-track"><div id="insCtxBar" class="ctx-fill"></div></div></div>
-              <div class="ins-card"><div class="ins-k mono" data-i18n="ade.insGate">Local Gate</div><div class="ins-v mono" id="insGate">PASS · CRITICAL PATH</div></div>
-              <div class="ins-card"><div class="ins-k mono" data-i18n="ade.insReviewer">Assigned Model</div><div class="ins-v mono" id="insModel">Claude Opus -&gt; Codex 5.4</div></div>
-            </div>
+        </div>
+        <div class="ade-grid">
+          <div class="ade-sidebar">
+            <div class="ade-pane-lbl mono" data-i18n="ade.sidebar">WORKFLOWS (4)</div>
+            <div id="adeSidebarList"></div>
+            <div class="ade-hint mono" data-i18n="ade.clickHint">Click a scenario to inspect authentic v1.4.0 output</div>
+          </div>
+          <div class="ade-terminal mono" id="adeTerminal"></div>
+          <div class="ade-inspector">
+            <div class="ade-pane-lbl mono" data-i18n="ade.inspector">TELEMETRY INSPECTOR</div>
+            <div class="ins-card"><div class="ins-k mono" data-i18n="ade.insPatch">Runtime Footprint</div><div class="ins-v mono" id="insPatch">Zero External Deps</div></div>
+            <div class="ins-card"><div class="ins-k mono" data-i18n="ade.insCtx">Context Budget (150k warn)</div><div class="ins-v mono" id="insCtx">105k avg / 150k</div><div class="ctx-track"><div id="insCtxBar" class="ctx-fill"></div></div></div>
+            <div class="ins-card"><div class="ins-k mono" data-i18n="ade.insGate">Guardrail Verdict</div><div class="ins-v mono" id="insGate">0-SETUP · HOST AUDIT PASS</div></div>
+            <div class="ins-card"><div class="ins-k mono" data-i18n="ade.insReviewer">Trust &amp; Provenance</div><div class="ins-v mono" id="insModel">SLSA v1 Provenance · npm</div></div>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="cinema" class="section-frame cinema-section">
+    <section id="pillars" class="section-frame">
       <svg class="ch ch-l" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M6.5 0v13M0 6.5h13"/></svg>
       <svg class="ch ch-r" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M6.5 0v13M0 6.5h13"/></svg>
-      <div class="sec-head" style="margin-bottom:18px;">
-        <div class="eyebrow mono" data-i18n="cin.eyebrow">HOW IT WORKS · TICKET LIFECYCLE</div>
-        <h2 class="sec-title" data-i18n="cin.title">Scroll through one ticket from spec to phone merge.</h2>
-        <p class="sec-sub" data-i18n="cin.sub">Scroll smoothly on desktop or click any stage to trace where work runs and gets verified.</p>
+      <div class="sec-head">
+        <div class="eyebrow mono" data-i18n="pil.eyebrow">WHY ORCA-FLOW · 4 DETERMINISTIC PILLARS</div>
+        <h2 class="sec-title" data-i18n="pil.title">Mechanical rules your AI agents cannot talk their way past.</h2>
+        <p class="sec-sub" data-i18n="pil.sub">Prompt instructions drift at 120k tokens. Built-in hooks, SHA seals, and git worktrees enforce invariants in Node.js with zero external packages.</p>
+      </div>
+      <div class="pillars-grid">
+        <article class="pillar-card">
+          <div class="pillar-k mono" data-i18n="pil.p1k">01 · PRETOOLUSE BOUNDARY LOCK</div>
+          <h3 class="pillar-t" data-i18n="pil.p1t">Stop cross-worktree path bleed before edits land</h3>
+          <p class="pillar-d" data-i18n="pil.p1d">Intercepts Write, Edit, MultiEdit, and Bash calls with exit code 2 — blocking writes outside the active git worktree, .env/key overwrites, and force-pushes to main.</p>
+          <div class="pillar-cmd mono">$ oflow guard install</div>
+        </article>
+        <article class="pillar-card">
+          <div class="pillar-k mono" data-i18n="pil.p2k">02 · REBASE-SAFE PATCH-ID SEALS</div>
+          <h3 class="pillar-t" data-i18n="pil.p2t">Clean rebases stay green; silent post-review edits fail CI</h3>
+          <p class="pillar-d" data-i18n="pil.p2d">Hashes git diff from merge-base using git patch-id --stable and embeds a signed verdict comment inside your PR body for server-side CI verification.</p>
+          <div class="pillar-cmd mono">$ oflow review verify-ci</div>
+        </article>
+        <article class="pillar-card">
+          <div class="pillar-k mono" data-i18n="pil.p3k">03 · ZERO-CONFIG .JSONL TELEMETRY</div>
+          <h3 class="pillar-t" data-i18n="pil.p3t">Audit real token peaks &amp; prompt cache hits in 5 seconds</h3>
+          <p class="pillar-d" data-i18n="pil.p3d">Streams ~/.claude, ~/.codex, and Antigravity session logs with crash-safe JSONL parsing — zero file mutations and zero configuration needed.</p>
+          <div class="pillar-cmd mono">$ npx orca-flow@latest stats</div>
+        </article>
+        <article class="pillar-card">
+          <div class="pillar-k mono" data-i18n="pil.p4k">04 · STANDALONE WORKTREE WAVES</div>
+          <h3 class="pillar-t" data-i18n="pil.p4t">Parallel git worktrees without overlapping Touches: globs</h3>
+          <p class="pillar-d" data-i18n="pil.p4d">Creates isolated sibling git worktree checkouts with unique VERIFY_PORT assignments in any IDE or terminal, plus optional native Orca orchestration.</p>
+          <div class="pillar-cmd mono">$ oflow worker --ready --mode standalone</div>
+        </article>
+      </div>
+    </section>
+
+    <section id="cinema" class="section-frame">
+      <svg class="ch ch-l" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M6.5 0v13M0 6.5h13"/></svg>
+      <svg class="ch ch-r" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M6.5 0v13M0 6.5h13"/></svg>
+      <div class="sec-head">
+        <div class="eyebrow mono" data-i18n="cin.eyebrow">TICKET LIFECYCLE · SPEC TO VERIFIED CI SEAL</div>
+        <h2 class="sec-title" data-i18n="cin.title">Trace one change from worktree isolation to GitHub CI seal.</h2>
+        <p class="sec-sub" data-i18n="cin.sub">Click any stage or toggle Auto Cycle to see how PreToolUse hooks, local gates, and patch-id verification fit together.</p>
       </div>
       <div class="cinema-grid">
         <div class="cinema-left">
-          <div class="cinema-rail"><div id="cinemaRailFill" class="cinema-rail-fill"></div></div>
           <div id="cinemaSteps" style="display:flex; flex-direction:column; gap:8px;"></div>
         </div>
-        <div class="cinema-stage spot-card">
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-dim);">
-            <span class="mono" data-i18n="cin.scrollHint">SCROLL OR CLICK STAGE</span>
-            <span id="cinGate" class="pill violet mono">ISOLATED</span>
+        <div class="cinema-stage">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:11px; color:var(--text-dim);">
+            <span class="mono" data-i18n="cin.scrollHint">CLICK STAGE OR AUTO CYCLE</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button id="cinAutoBtn" class="copy-mini mono" type="button" data-i18n="cin.auto">Auto Cycle</button>
+              <span id="cinGate" class="pill violet mono">ISOLATED</span>
+            </div>
           </div>
-          <svg class="cin-svg" viewBox="0 0 460 190" aria-hidden="true">
-            <path class="cin-beam" d="M104 44 L174 44" stroke-width="2" fill="none"/>
-            <path class="cin-beam" d="M266 44 L318 95" stroke-width="2" fill="none"/>
-            <path class="cin-beam" d="M104 146 L174 146 L318 95" stroke-width="2" fill="none"/>
-            <path class="cin-beam" d="M372 95 L414 95" stroke-width="2" fill="none"/>
-            <g id="nodeWorktree" class="cin-node lit"><rect x="14" y="24" width="90" height="40" rx="6"/><text x="59" y="48" text-anchor="middle" fill="currentColor" font-size="10" font-family="JetBrains Mono, monospace">Worktree</text></g>
-            <g id="nodeClaude" class="cin-node lit"><rect x="174" y="24" width="92" height="40" rx="6"/><text x="220" y="48" text-anchor="middle" fill="currentColor" font-size="10" font-family="JetBrains Mono, monospace">Claude Opus</text></g>
-            <g id="nodeCodex" class="cin-node"><rect x="14" y="126" width="90" height="40" rx="6"/><text x="59" y="150" text-anchor="middle" fill="currentColor" font-size="10" font-family="JetBrains Mono, monospace">Codex 5.4</text></g>
-            <g id="nodeVault" class="cin-node"><rect x="278" y="74" width="94" height="42" rx="6"/><text x="325" y="99" text-anchor="middle" fill="currentColor" font-size="10" font-family="JetBrains Mono, monospace">Patch-ID</text></g>
-            <g id="nodePhone" class="cin-node"><rect x="394" y="66" width="54" height="58" rx="9"/><text x="421" y="99" text-anchor="middle" fill="currentColor" font-size="9.5" font-family="JetBrains Mono, monospace">iPhone</text></g>
+          <svg class="cin-svg" viewBox="0 0 460 150" aria-hidden="true">
+            <path class="cin-beam" d="M104 75 L130 75" stroke-width="2" fill="none"/>
+            <path class="cin-beam" d="M222 75 L248 75" stroke-width="2" fill="none"/>
+            <path class="cin-beam" d="M342 75 L368 75" stroke-width="2" fill="none"/>
+            <g id="nodeWorktree" class="cin-node lit"><rect x="12" y="53" width="92" height="44" rx="6"/><text x="58" y="79" text-anchor="middle" fill="currentColor" font-size="10" font-family="JetBrains Mono, monospace">Worktree</text></g>
+            <g id="nodeGuard" class="cin-node"><rect x="130" y="53" width="92" height="44" rx="6"/><text x="176" y="79" text-anchor="middle" fill="currentColor" font-size="10" font-family="JetBrains Mono, monospace">PreToolUse</text></g>
+            <g id="nodeReview" class="cin-node"><rect x="248" y="53" width="94" height="44" rx="6"/><text x="295" y="79" text-anchor="middle" fill="currentColor" font-size="10" font-family="JetBrains Mono, monospace">Patch-ID</text></g>
+            <g id="nodeCi" class="cin-node"><rect x="368" y="53" width="80" height="44" rx="6"/><text x="408" y="79" text-anchor="middle" fill="currentColor" font-size="10" font-family="JetBrains Mono, monospace">CI Seal</text></g>
           </svg>
           <div class="cin-hud">
-            <div class="cin-cell"><div class="ins-k mono" data-i18n="cin.hudEngine">ACTIVE ENGINE</div><div class="ins-v mono" id="cinEngine">Claude Opus (Lead)</div></div>
-            <div class="cin-cell"><div class="ins-k mono" data-i18n="cin.hudPatch">PATCH-ID</div><div class="ins-v mono" id="cinPatch">e4f9a2b81c</div></div>
-            <div class="cin-cell"><div class="ins-k mono" data-i18n="cin.hudCtx">CONTEXT</div><div class="ins-v mono" id="cinCtx">38k / 150k</div></div>
-            <div class="cin-cell"><div class="ins-k mono" data-i18n="cin.hudGate">LIVE CLI</div><div class="ins-v mono" id="cinCmd">$ oflow worker feat/auth-01</div></div>
+            <div class="cin-cell"><div class="ins-k mono" data-i18n="cin.hudEngine">ACTIVE BOUNDARY</div><div class="ins-v mono" id="cinEngine">git worktree + Touches:</div></div>
+            <div class="cin-cell"><div class="ins-k mono" data-i18n="cin.hudPatch">PATCH-ID</div><div class="ins-v mono" id="cinPatch">worktree-ok</div></div>
+            <div class="cin-cell"><div class="ins-k mono" data-i18n="cin.hudCtx">CONTEXT</div><div class="ins-v mono" id="cinCtx">24k / 150k</div></div>
+            <div class="cin-cell"><div class="ins-k mono" data-i18n="cin.hudGate">LIVE CLI</div><div class="ins-v mono" id="cinCmd">$ oflow worker .scratch/auth/01.md</div></div>
           </div>
         </div>
       </div>
@@ -156,20 +192,20 @@
     <section id="playbook" class="section-frame">
       <svg class="ch ch-l" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M6.5 0v13M0 6.5h13"/></svg>
       <svg class="ch ch-r" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M6.5 0v13M0 6.5h13"/></svg>
-      <div class="sec-head reveal-item">
+      <div class="sec-head">
         <div class="eyebrow mono" data-i18n="pb.eyebrow">HOW TO USE IT · 4 READY-TO-RUN RECIPES</div>
         <h2 class="sec-title" data-i18n="pb.title">Know what to run, where to type it, and grab templates.</h2>
-        <p class="sec-sub" data-i18n="pb.sub">Every action lives in exactly one surface. Click a badge to filter all 32 assets, or copy a complete workflow below.</p>
+        <p class="sec-sub" data-i18n="pb.sub">Every action lives in one deterministic surface. Click a pill to jump to the catalog, or copy a workflow below.</p>
       </div>
-      <div class="mental-strip reveal-item">
-        <button class="mental-pill spot-card" data-surf-jump="cli" type="button"><span class="mental-k mono" style="color:var(--cyan);" data-i18n="pb.surfCli">$ TERMINAL (17 CLI)</span><span class="mental-d" data-i18n="pb.surfCliDesc">Run oflow commands in Terminal for repos, worktrees &amp; gates</span></button>
-        <button class="mental-pill spot-card" data-surf-jump="slash" type="button"><span class="mental-k mono" style="color:var(--violet);" data-i18n="pb.surfSlash">/ AI CHAT (7 /SLASH)</span><span class="mental-d" data-i18n="pb.surfSlashDesc">Paste /command in Claude, Codex or AGY chat to plan &amp; slice</span></button>
-        <button class="mental-pill spot-card" data-surf-jump="auto" type="button"><span class="mental-k mono" style="color:var(--green);" data-i18n="pb.surfAuto">AI AUTO (4 SKILLS)</span><span class="mental-d" data-i18n="pb.surfAutoDesc">Worker AI triggers TDD, debug &amp; Playwright verify automatically</span></button>
+      <div class="mental-strip">
+        <button class="mental-pill" data-surf-jump="cli" type="button"><span class="mental-k mono" style="color:var(--cyan);" data-i18n="pb.surfCli">$ TERMINAL (19 CLI)</span><span class="mental-d" data-i18n="pb.surfCliDesc">Run oflow commands in Terminal for stats, hooks, worktrees &amp; CI</span></button>
+        <button class="mental-pill" data-surf-jump="slash" type="button"><span class="mental-k mono" style="color:var(--violet);" data-i18n="pb.surfSlash">/ AI CHAT (7 /SLASH)</span><span class="mental-d" data-i18n="pb.surfSlashDesc">Paste /command in Claude Code, Codex, or AGY chat to plan &amp; slice</span></button>
+        <button class="mental-pill" data-surf-jump="auto" type="button"><span class="mental-k mono" style="color:var(--green);" data-i18n="pb.surfAuto">AI AUTO (4 SKILLS)</span><span class="mental-d" data-i18n="pb.surfAutoDesc">Worker AI triggers TDD, debug &amp; real-app verify automatically</span></button>
       </div>
-      <div class="pb-shell reveal-item">
+      <div class="pb-shell">
         <div class="pb-head">
           <div class="btn-group" id="pbTabs"></div>
-          <button id="pbNextBtn" class="copy-mini mono" type="button" data-i18n="pb.nextBtn">Next Scenario -&gt;</button>
+          <button id="pbNextBtn" class="copy-mini mono" type="button" data-i18n="pb.nextBtn">Next Recipe -&gt;</button>
         </div>
         <div class="pb-steps" id="pbSteps"></div>
       </div>
@@ -178,14 +214,14 @@
     <section id="guardrails" class="section-frame">
       <svg class="ch ch-l" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M6.5 0v13M0 6.5h13"/></svg>
       <svg class="ch ch-r" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M6.5 0v13M0 6.5h13"/></svg>
-      <div class="sec-head reveal-item">
-        <div class="eyebrow mono" data-i18n="guard.eyebrow">SMART GUARDRAILS &amp; STACK CONFIG</div>
-        <h2 class="sec-title" data-i18n="guard.title">Enforce rigor by blast radius — never slow docs down.</h2>
-        <p class="sec-sub" data-i18n="guard.sub">Test Risk-beats-size review routing and inspect ready-to-use .orca-flow.json stack templates.</p>
+      <div class="sec-head">
+        <div class="eyebrow mono" data-i18n="guard.eyebrow">BLAST-RADIUS SIMULATOR &amp; STACK CONFIG</div>
+        <h2 class="sec-title" data-i18n="guard.title">Enforce rigor by risk — never slow docs down.</h2>
+        <p class="sec-sub" data-i18n="guard.sub">Simulate Risk-beats-size PR lane routing and generate ready-to-use .orca-flow.json stack templates.</p>
       </div>
 
-      <div class="guard-pair reveal-item">
-        <div class="guard-card spot-card">
+      <div class="guard-pair">
+        <div class="guard-card">
           <div class="pipe-controls">
             <div>
               <div class="ins-k mono" data-i18n="pipe.sigLabel">TOUCHED SIGNALS</div>
@@ -244,20 +280,20 @@
     <section id="directory" class="section-frame">
       <svg class="ch ch-l" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M6.5 0v13M0 6.5h13"/></svg>
       <svg class="ch ch-r" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M6.5 0v13M0 6.5h13"/></svg>
-      <div class="sec-head reveal-item">
-        <div class="eyebrow mono" data-i18n="dir.eyebrow">COMPLETE CHEAT-SHEET · 32 ASSETS</div>
+      <div class="sec-head">
+        <div class="eyebrow mono" data-i18n="dir.eyebrow">COMPLETE CHEAT-SHEET · 34 ASSETS</div>
         <h2 class="sec-title" data-i18n="dir.title">Every CLI command, /slash prompt, auto skill &amp; checklist.</h2>
       </div>
       <div class="dir-toolbar">
-        <input id="dirSearch" class="search-input mono" type="search" placeholder="Filter 32 assets..." aria-label="Filter catalog" />
+        <input id="dirSearch" class="search-input mono" type="search" placeholder="Filter 34 assets..." aria-label="Filter catalog" />
         <div class="btn-group">
-          <span id="dirCount" class="pill cyan mono">8 / 32</span>
-          <button class="tab-btn active" data-cat="all" type="button" data-i18n="dir.tabAll">All (32)</button>
-          <button class="tab-btn" data-cat="cli" type="button" data-i18n="dir.tabCli">Terminal CLI (17)</button>
+          <span id="dirCount" class="pill cyan mono">8 / 34</span>
+          <button class="tab-btn active" data-cat="all" type="button" data-i18n="dir.tabAll">All (34)</button>
+          <button class="tab-btn" data-cat="cli" type="button" data-i18n="dir.tabCli">Terminal CLI (19)</button>
           <button class="tab-btn" data-cat="slash" type="button" data-i18n="dir.tabSlash">Chat /Slash (7)</button>
           <button class="tab-btn" data-cat="auto" type="button" data-i18n="dir.tabAuto">AI Auto (4)</button>
           <button class="tab-btn" data-cat="check" type="button" data-i18n="dir.tabCheck">Checklists (4)</button>
-          <button id="dirExpandBtn" class="tab-btn" type="button" data-i18n="dir.expandAll">Show all 32</button>
+          <button id="dirExpandBtn" class="tab-btn" type="button" data-i18n="dir.expandAll">Show all 34</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -270,18 +306,18 @@
           <button id="dirResetBtn" class="tab-btn" type="button" data-i18n="dir.resetBtn">Reset Filter</button>
         </div>
       </div>
-      <div class="dir-foot mono"><span data-i18n="dir.rowHint">Click any row or Copy button to copy invocation</span><span>17 TERMINAL · 7 /SLASH · 4 AUTO · 4 CHECKLISTS</span></div>
+      <div class="dir-foot mono"><span data-i18n="dir.rowHint">Click any row or Copy button to copy invocation</span><span>19 TERMINAL · 7 /SLASH · 4 AUTO · 4 CHECKLISTS</span></div>
     </section>
   </main>
 
   <footer class="footer">
-    <span data-i18n="foot.copy">MIT · Synthesizing Matt Pocock, Vercel skills, Addy Osmani checklists &amp; Orca ADE.</span>
+    <span data-i18n="foot.copy">MIT · Zero external npm dependencies · Built for Node &gt;= 20.12, Claude Code &amp; Codex.</span>
     <span class="mono" data-i18n="foot.shortcut">Press Cmd+K anywhere to jump</span>
   </footer>
 
   <div id="cmdkModal" class="cmdk-backdrop" role="dialog" aria-modal="true" aria-label="Quick command palette">
     <div class="cmdk-box" id="cmdkBox">
-      <input id="cmdkInput" class="cmdk-input mono" type="text" placeholder="Jump to section, toggle theme/lang, or copy asset..." />
+      <input id="cmdkInput" class="cmdk-input mono" type="text" placeholder="Jump to section, toggle theme/lang, or copy command..." />
       <div id="cmdkList" class="cmdk-list"></div>
       <div class="cmdk-foot mono" data-i18n="cmdk.hint">Up/Down Navigate · Enter Run/Copy · Esc Close</div>
     </div>
@@ -295,12 +331,6 @@
     <div id="toastBar" class="toast-bar"></div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.2.3/dist/lenis.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrambleTextPlugin.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollToPlugin.min.js"></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

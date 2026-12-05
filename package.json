@@ -1,7 +1,7 @@
 {
   "name": "orca-flow",
-  "version": "1.3.0",
-  "description": "Portable multi-agent engineering workflow CLI & 11-skill kit for Orca (Claude, Codex, Antigravity).",
+  "version": "1.4.0",
+  "description": "Zero-dependency git guardrails, rebase-safe patch-id reviews, PreToolUse hooks & token audits for Claude Code, Codex, and multi-agent worktrees.",
   "homepage": "https://gressi-177.github.io/orca-flow/",
   "author": "Doan Tran (https://github.com/Gressi-177)",
   "repository": {
@@ -28,7 +28,7 @@
   ],
   "type": "module",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=20.12.0"
   },
   "bin": {
     "orca-flow": "./bin/oflow.mjs",

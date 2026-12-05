@@ -32,7 +32,8 @@ test("buildWorkerPlan enforces Blocked-by and builds commands for claude, codex,
     assert.match(agyPlan.brief, /VERIFY_PORT=8802/);
 
     const claudePlan = buildWorkerPlan(".scratch/auth/issues/03-oauth.md", { cwd: repo, type: "fix" });
-    assert.equal(claudePlan.args.includes("claude-opus-5-5"), true);
+    assert.equal(claudePlan.args.includes("opus"), true);
+    assert.equal(claudePlan.args.includes("claude-opus-5-5"), false);
     assert.equal(claudePlan.args.includes("--effort"), true);
   } finally {
     rmSync(repo, { recursive: true, force: true });

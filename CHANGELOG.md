@@ -2,6 +2,20 @@
 
 All notable changes to `orca-flow` (`oflow`) are documented in this file.
 
+## [1.4.0] — 2026-12-05
+
+### Added
+- **Claude Code `PreToolUse` Guardrail (`src/guard.mjs`, `oflow guard`)**: Deterministic hook (`exit 2` block) preventing cross-worktree file writes outside the active git worktree root, blocking writes to `.env` / private key files (`.pem`, `.key`, `id_rsa`, `id_ed25519`), and blocking destructive git commands (`git push --force` to `main`/`master`, `git reset --hard`, `--no-verify` / `OFLOW_SKIP_HOOK=1`).
+- **Zero-Argument Host Session Telemetry (`src/stats-host.mjs`, `oflow stats`)**: Running `npx orca-flow stats` with no arguments auto-discovers Claude Code (`~/.claude/projects`), Codex (`~/.codex/sessions`), and Antigravity logs over the last 30 days (`--days N` / `--all`) to report peak tokens, cache hit rates, and top skills.
+- **Standalone Git Worktree Mode (`src/worktree-runner.mjs`, `oflow worker --mode`)**: Automatically falls back to standard `git worktree add` + clean `.orca-flow-brief.md` when Orca is not installed (`auto` | `standalone` | `orca`).
+- **Auto-Shrinking Line Ratchet (`oflow gate --auto-shrink`)**: Automatically removes refactored files from `.orca-flow-ratchet.txt` once below the 300-line ceiling.
+
+### Changed
+- **Crash-Proof JSONL Parsing (`src/stats.mjs`)**: Safely skips partial/truncated active JSONL lines instead of failing with `SyntaxError`, and skips `transcript_full.jsonl` duplicates.
+- **Valid Claude CLI Model Flags (`src/worker.mjs`)**: Maps `sonnet`/`opus` directly to valid CLI aliases instead of invalid placeholder strings.
+- **Broadened Node.js Support (`>= 20.12.0`)**: Verified across Node 20 LTS and Node 22 in CI.
+- **Rebuilt Interactive Documentation (`site/`)**: Removed all external CDN scripts (Lenis/GSAP), fixed mobile `390px` horizontal overflow, and added live `oflow stats` / `oflow guard` interactive terminal demos.
+
 ## [1.3.0] — 2026-12-04
 
 ### Added

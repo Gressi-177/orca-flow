@@ -4,6 +4,7 @@ import { runCheckpoint } from "../src/checkpoint.mjs";
 import { KIT_VERSION } from "../src/config.mjs";
 import { runDoctor } from "../src/doctor.mjs";
 import { runGate } from "../src/gate.mjs";
+import { runGuard } from "../src/guard.mjs";
 import { runHook } from "../src/hook.mjs";
 import { runInit } from "../src/init.mjs";
 import { runInstall } from "../src/install.mjs";
@@ -15,22 +16,23 @@ import { runStatus } from "../src/status.mjs";
 import { runSlice } from "../src/tracker-github.mjs";
 import { runWorker } from "../src/worker.mjs";
 
-const HELP = `orca-flow (oflow) v${KIT_VERSION} — Portable multi-agent workflow CLI for Orca
+const HELP = `orca-flow (oflow) v${KIT_VERSION} — Zero-dependency git guardrails, rebase-safe reviews & token audits
 
 Usage:
+  oflow stats [<file.jsonl>|--dir <dir>|--days <n>|--all] [--compare] [--strict] [--json]
+  oflow guard <install|uninstall|status|check> [--global] [--json]  Claude Code PreToolUse boundary lock
   oflow install [--agents all|auto|<list>] [--prune] [--dry-run] [--force] [--home <dir>]
   oflow init [--agents all|auto|<list>] [--lead <agent>] [--preset auto|node-ts|python|go|rust|mobile|custom] [--tracker scratch|github|linear|jira]
   oflow agents [status|set <agents|auto|all>] [--lead <agent>] [--review-mode auto|cross-vendor|independent]
   oflow doctor [--strict] [--json] [--no-custom] [--home <dir>]
   oflow status [--json]
   oflow slice --sync-github [--effort <e>] [--dry-run] Sync .scratch slices to GitHub Issues
-  oflow worker (<ticket>|#<n>|gh:<n>|--ready) [--effort <e>] [--max <n>] [--agent claude|codex|agy] [--dry-run]
-  oflow gate [--base <ref>] [--force] [--update-baseline] Cached lint, line-ratchet & changed checks
+  oflow worker (<ticket>|#<n>|gh:<n>|--ready) [--effort <e>] [--max <n>] [--agent claude|codex|agy] [--mode auto|standalone|orca] [--dry-run]
+  oflow gate [--base <ref>] [--force] [--update-baseline] [--auto-shrink] Cached lint, line-ratchet & changed checks
   oflow hook [status|install|uninstall|run]            Install/run non-destructive pre-push gate + secret scan
   oflow review [run|record|check|verify-ci|checklists] [--dry-run] [--json] Cross-vendor or CI verdict seal
   oflow pr [--title <t>] [--closes <n>] [--dry-run] [--json] 3-lane preflight, secret scan + seal + gh pr
   oflow checkpoint <save|check|list|handoff> [slug]    Atomic O_EXCL checkpoints & cross-vendor handoff
-  oflow stats (<file.jsonl>|--dir <dir> [--compare]) [--strict] [--json] Token/ROI benchmark (Claude, Codex, AGY)
   oflow site [--port 4173] [--check]                   Serve bilingual EN/VI landing page
   oflow --version                                      Print installed version
 `;
@@ -44,6 +46,7 @@ const COMMANDS = {
   slice: runSlice,
   worker: runWorker,
   gate: runGate,
+  guard: runGuard,
   hook: runHook,
   review: runReview,
   pr: runPr,

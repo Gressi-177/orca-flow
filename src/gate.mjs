@@ -49,7 +49,7 @@ function findOversizedFiles(root, gateConfig) {
   return entries;
 }
 
-export function runRatchet(root, gateConfig) {
+export function runRatchet(root, gateConfig, { autoShrink = false } = {}) {
   const baselinePath = join(root, gateConfig.baselineFile || ".orca-flow-ratchet.txt");
   const baseline = existsSync(baselinePath)
     ? new Set(readFileSync(baselinePath, "utf8").split(/\r?\n/).map((l) => l.trim()).filter(Boolean))
@@ -65,13 +65,22 @@ export function runRatchet(root, gateConfig) {
     }
   }
 
-  for (const entry of baseline) {
-    if (!oversized.has(entry)) {
-      errors.push(`${entry}: no longer over limit or missing; remove from ${gateConfig.baselineFile}`);
+  const stale = [...baseline].filter((entry) => !oversized.has(entry));
+  let shrunkCount = 0;
+  if (stale.length > 0) {
+    if (autoShrink) {
+      const kept = [...baseline].filter((entry) => oversized.has(entry)).sort();
+      if (kept.length > 0) writeAtomic(baselinePath, `${kept.join("\n")}\n`);
+      else rmSync(baselinePath, { force: true });
+      shrunkCount = stale.length;
+    } else {
+      for (const entry of stale) {
+        errors.push(`${entry}: no longer over limit or missing; remove from ${gateConfig.baselineFile}`);
+      }
     }
   }
 
-  return { ok: errors.length === 0, errors, oversizedCount: oversized.size };
+  return { ok: errors.length === 0, errors, oversizedCount: oversized.size, shrunkCount };
 }
 
 /**
@@ -152,7 +161,12 @@ function fingerprint(root, base, head, files, steps) {
 export async function runGate(argv = [], { cwd = process.cwd() } = {}) {
   const { values } = parseArgs({
     args: argv,
-    options: { base: { type: "string" }, force: { type: "boolean", default: false }, "update-baseline": { type: "boolean", default: false } },
+    options: {
+      base: { type: "string" },
+      force: { type: "boolean", default: false },
+      "update-baseline": { type: "boolean", default: false },
+      "auto-shrink": { type: "boolean", default: false },
+    },
   });
   const { root, config } = loadConfig(cwd);
   if (values["update-baseline"]) {
@@ -182,10 +196,13 @@ export async function runGate(argv = [], { cwd = process.cwd() } = {}) {
     return 0;
   }
 
-  const ratchet = runRatchet(root, config.gate);
+  const ratchet = runRatchet(root, config.gate, { autoShrink: values["auto-shrink"] });
   if (!ratchet.ok) {
     console.error(`fail ratchet\n${ratchet.errors.join("\n")}`);
     return 1;
+  }
+  if (ratchet.shrunkCount > 0) {
+    console.log(`ratchet auto-shrunk (${ratchet.shrunkCount} file(s) below limit)`);
   }
   console.log(`pass ratchet (${ratchet.oversizedCount} baseline)`);
 

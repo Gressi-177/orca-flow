@@ -1,6 +1,6 @@
 ---
 name: slice-tickets
-version: 1.3.0
+version: 1.4.0
 description: Break an approved spec into dependency-ordered vertical slices sized under 150k tokens and assigned across enabled agents.
 disable-model-invocation: true
 ---

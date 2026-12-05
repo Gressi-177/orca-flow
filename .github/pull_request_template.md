@@ -10,7 +10,7 @@
 
 ## Guardrails
 
-- [ ] Zero external npm dependencies added (Node `>= 22` built-ins only)
+- [ ] Zero external npm dependencies added (Node `>= 20.12` built-ins only)
 - [ ] No hardcoded `/Users/` or `/home/` paths inside `skills/`
 - [ ] Critical Path check: does this PR touch `src/install.mjs`, `src/lock.mjs`, or `src/git.mjs`?
   - [ ] No critical paths touched
