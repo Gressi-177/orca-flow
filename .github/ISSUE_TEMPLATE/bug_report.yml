@@ -1,0 +1,50 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in orca-flow (oflow)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: orca-flow Version
+      description: Output of `oflow --version` (or `npx orca-flow --version`)
+      placeholder: "orca-flow v1.3.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Node.js & OS Version
+      description: Output of `node -v` and your operating system
+      placeholder: "Node v22.14.0, macOS 15.3 / Ubuntu 24.04"
+    validations:
+      required: true
+  - type: dropdown
+    id: topology
+    attributes:
+      label: Agent Topology
+      description: Which agent topology are you running?
+      options:
+        - solo (1 agent)
+        - duo (2 agents)
+        - tri (3 agents)
+        - other / CLI-only
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Commands run, flags passed, and minimal repo/config context
+      placeholder: |
+        1. Run `oflow ...`
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Actual vs Expected Output
+      description: Paste relevant terminal output or error stack traces (redact any secrets)
+    validations:
+      required: true

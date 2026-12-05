@@ -1,0 +1,26 @@
+name: Feature Request
+description: Propose a new workflow guardrail, CLI command, or skill enhancement
+title: "[Feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: friction
+    attributes:
+      label: Workflow Friction Point
+      description: What problem or friction are you running into across multi-agent sessions?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed CLI Command / Flag or Skill Change
+      description: Describe the command UX, config option, or skill behavior you want
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any existing workarounds, scripts, or tools you tried
+    validations:
+      required: false

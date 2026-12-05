@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability Report
+    url: https://github.com/Gressi-177/orca-flow/security/advisories/new
+    about: Privately report security vulnerabilities instead of opening a public issue
+  - name: Documentation & Playbook
+    url: https://gressi-177.github.io/orca-flow/
+    about: Browse interactive CLI docs, 11 skills, and setup playbooks
