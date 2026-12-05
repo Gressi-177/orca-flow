@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { KIT_ROOT } from "../src/config.mjs";
+import { CATALOG } from "../site/data.js";
+import { KIT_ROOT, KIT_VERSION, parseFrontmatter } from "../src/config.mjs";
 import { discoverKitSkills } from "../src/install.mjs";
 
-test("all 11 skills and 4 checklists exist with portable paths and correct invocation mode", () => {
+test("all 11 skills and 4 checklists exist at v1.3.0 with portable paths and correct invocation mode", () => {
+  assert.equal(KIT_VERSION, "1.3.0");
   const skills = discoverKitSkills(KIT_ROOT);
   assert.equal(skills.length, 11);
 
@@ -14,6 +16,8 @@ test("all 11 skills and 4 checklists exist with portable paths and correct invoc
 
   for (const s of skills) {
     const body = readFileSync(join(s.dir, "SKILL.md"), "utf8");
+    const fm = parseFrontmatter(body);
+    assert.equal(fm.version, "1.3.0", `Skill ${s.name} should be version 1.3.0`);
     assert.doesNotMatch(body, /\/Users\/|\/home\/[a-z]/i, `Hardcoded user home path in ${s.name}`);
   }
 
@@ -22,7 +26,8 @@ test("all 11 skills and 4 checklists exist with portable paths and correct invoc
   }
 });
 
-test("landing page has complete EN and VI translations for every data-i18n key", async () => {
+test("landing page has 32 catalog entries and complete EN and VI translations for every data-i18n key", async () => {
+  assert.equal(CATALOG.length, 32);
   const html = readFileSync(join(KIT_ROOT, "site", "index.html"), "utf8");
   const i18nJs = readFileSync(join(KIT_ROOT, "site", "i18n.js"), "utf8");
   const keys = [...html.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]);

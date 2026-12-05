@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { withLock } from "../src/lock.mjs";
-import { checkVerdict, parseReviewer, recordVerdict } from "../src/review.mjs";
+import { checkVerdict, parseReviewer, planReview, recordVerdict, runReview } from "../src/review.mjs";
 
 function git(cwd, ...args) {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -58,6 +58,8 @@ test("parseReviewer rejects self/author and withLock serializes concurrent write
   assert.throws(() => parseReviewer("agent:self"), /independent reviewer/);
   assert.throws(() => parseReviewer("agent:author"), /independent reviewer/);
   assert.equal(parseReviewer("agent:antigravity"), "agent:antigravity");
+  assert.equal(parseReviewer("agent:agy"), "agent:antigravity");
+  assert.equal(parseReviewer("agent:agy-independent"), "agent:antigravity-independent");
 
   const dir = mkdtempSync(join(tmpdir(), "oflow-lock-"));
   try {
@@ -78,5 +80,61 @@ test("parseReviewer rejects self/author and withLock serializes concurrent write
     assert.deepEqual(order, ["start-1", "end-1", "start-2", "end-2"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("planReview and runReview --dry-run route solo (1), duo (2), and strict cross-vendor policies cleanly", async () => {
+  const repo = mkdtempSync(join(tmpdir(), "oflow-review-topo-"));
+  try {
+    git(repo, "init", "-b", "main");
+    git(repo, "config", "user.email", "test@example.com");
+    git(repo, "config", "user.name", "Test");
+    writeFileSync(join(repo, "index.js"), "export const x = 1;\n");
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "init");
+
+    // Solo 1-agent cases: claude, codex, antigravity
+    for (const solo of ["claude", "codex", "antigravity"]) {
+      writeFileSync(join(repo, ".orca-flow.json"), JSON.stringify({
+        baseBranch: "main",
+        agents: { allowedWorkers: [solo], reviewMode: "auto" },
+      }));
+      const plan = planReview({ cwd: repo });
+      assert.equal(plan.selection.mode, "independent");
+      assert.equal(plan.selection.vendor, solo);
+      assert.equal(plan.selection.reviewerTag, `agent:${solo}-independent`);
+      assert.equal(await runReview(["run", "--dry-run"], { cwd: repo }), 0);
+    }
+
+    // Duo 2-agent: claude <-> antigravity
+    writeFileSync(join(repo, ".orca-flow.json"), JSON.stringify({
+      baseBranch: "main",
+      agents: { allowedWorkers: ["claude", "agy"], reviewMode: "auto" },
+    }));
+    const claudeAuthored = planReview({ cwd: repo, author: "claude" });
+    assert.equal(claudeAuthored.selection.mode, "cross-vendor");
+    assert.equal(claudeAuthored.selection.vendor, "antigravity");
+    assert.equal(claudeAuthored.selection.reviewerTag, "agent:antigravity");
+
+    const agyAuthored = planReview({ cwd: repo, author: "agy" });
+    assert.equal(agyAuthored.selection.mode, "cross-vendor");
+    assert.equal(agyAuthored.selection.vendor, "claude");
+
+    // Duo 2-agent: codex <-> antigravity
+    writeFileSync(join(repo, ".orca-flow.json"), JSON.stringify({
+      baseBranch: "main",
+      agents: { allowedWorkers: ["codex", "antigravity"], reviewMode: "auto" },
+    }));
+    assert.equal(planReview({ cwd: repo, author: "codex" }).selection.vendor, "antigravity");
+    assert.equal(planReview({ cwd: repo, author: "antigravity" }).selection.vendor, "codex");
+
+    // Strict cross-vendor in solo mode rejects
+    writeFileSync(join(repo, ".orca-flow.json"), JSON.stringify({
+      baseBranch: "main",
+      agents: { allowedWorkers: ["codex"], reviewMode: "cross-vendor" },
+    }));
+    assert.throws(() => planReview({ cwd: repo }), /requires cross-vendor review/);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
   }
 });

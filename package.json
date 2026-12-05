@@ -1,23 +1,54 @@
 {
   "name": "orca-flow",
-  "version": "0.1.0",
+  "version": "1.3.0",
   "description": "Portable multi-agent engineering workflow CLI & 11-skill kit for Orca (Claude, Codex, Antigravity).",
   "homepage": "https://gressi-177.github.io/orca-flow/",
+  "author": "Doan Tran (https://github.com/Gressi-177)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Gressi-177/orca-flow.git"
   },
+  "bugs": {
+    "url": "https://github.com/Gressi-177/orca-flow/issues"
+  },
   "license": "MIT",
+  "keywords": [
+    "orca",
+    "ai-agents",
+    "claude",
+    "claude-code",
+    "codex",
+    "antigravity",
+    "mcp",
+    "worktree",
+    "code-review",
+    "developer-tools",
+    "workflow",
+    "cli"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22.0.0"
   },
   "bin": {
+    "orca-flow": "./bin/oflow.mjs",
     "oflow": "./bin/oflow.mjs"
   },
+  "files": [
+    "bin/",
+    "src/",
+    "skills/",
+    "references/",
+    "site/",
+    "README.md",
+    "CHANGELOG.md",
+    "ROADMAP.md",
+    "LICENSE"
+  ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "gate": "node bin/oflow.mjs gate",
-    "site": "node bin/oflow.mjs site"
+    "site": "node bin/oflow.mjs site",
+    "prepack": "npm test && node bin/oflow.mjs gate --force && node bin/oflow.mjs site --check"
   }
 }

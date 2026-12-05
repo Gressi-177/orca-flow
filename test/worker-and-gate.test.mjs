@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -39,6 +39,42 @@ test("buildWorkerPlan enforces Blocked-by and builds commands for claude, codex,
   }
 });
 
+test("buildWorkerPlan supports agy/auto aliases, --agent override, and rejects disabled vendors", () => {
+  const repo = mkdtempSync(join(tmpdir(), "oflow-worker-topo-"));
+  try {
+    git(repo, "init", "-b", "main");
+    writeFileSync(join(repo, ".orca-flow.json"), JSON.stringify({
+      orcaRepo: "name:demo",
+      baseBranch: "main",
+      agents: { allowedWorkers: ["agy"] },
+    }));
+    const issues = join(repo, ".scratch", "feat", "issues");
+    mkdirSync(issues, { recursive: true });
+    writeFileSync(join(issues, "01-auto.md"), "# 01\nAgent: auto\nStatus: open\n");
+    writeFileSync(join(issues, "02-agy.md"), "# 02\nAgent: agy\nStatus: open\n");
+    writeFileSync(join(issues, "03-claude.md"), "# 03\nAgent: claude\nModel: opus\nStatus: open\n");
+
+    const autoPlan = buildWorkerPlan(".scratch/feat/issues/01-auto.md", { cwd: repo });
+    assert.equal(autoPlan.ticket.agent, "antigravity");
+    assert.match(autoPlan.brief, /independent fresh-context oflow review run --author antigravity/);
+
+    const agyPlan = buildWorkerPlan(".scratch/feat/issues/02-agy.md", { cwd: repo });
+    assert.equal(agyPlan.ticket.agent, "antigravity");
+
+    assert.throws(
+      () => buildWorkerPlan(".scratch/feat/issues/03-claude.md", { cwd: repo }),
+      /not enabled in \.orca-flow\.json allowedWorkers \(antigravity\)/,
+    );
+
+    const overridden = buildWorkerPlan(".scratch/feat/issues/03-claude.md", { cwd: repo, agent: "agy" });
+    assert.equal(overridden.ticket.agent, "antigravity");
+    assert.equal(overridden.ticket.model, "default");
+    assert.equal(overridden.args.includes("--model"), false);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
 test("runGate fast-skips docs, fails on oversized file, and caches passing diff by SHA-256", async () => {
   const repo = mkdtempSync(join(tmpdir(), "oflow-gate-"));
   try {
@@ -61,6 +97,17 @@ test("runGate fast-skips docs, fails on oversized file, and caches passing diff 
     writeFileSync(join(repo, "app.js"), "const a = 1;\nconst b = 2;\n");
     assert.equal(await runGate([], { cwd: repo }), 0);
     assert.equal(await runGate([], { cwd: repo }), 0);
+
+    // --update-baseline snapshots oversized files and removes the baseline file when cleared
+    writeFileSync(join(repo, "legacy.js"), "const a=1;\nconst b=2;\nconst c=3;\nconst d=4;\nconst e=5;\nconst f=6;\n");
+    assert.equal(await runGate(["--force"], { cwd: repo }), 1);
+    assert.equal(await runGate(["--update-baseline"], { cwd: repo }), 0);
+    assert.equal(readFileSync(join(repo, ".orca-flow-ratchet.txt"), "utf8").trim(), "legacy.js");
+    assert.equal(await runGate(["--force"], { cwd: repo }), 0);
+
+    writeFileSync(join(repo, "legacy.js"), "const a = 1;\n");
+    assert.equal(await runGate(["--update-baseline"], { cwd: repo }), 0);
+    assert.equal(existsSync(join(repo, ".orca-flow-ratchet.txt")), false);
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }

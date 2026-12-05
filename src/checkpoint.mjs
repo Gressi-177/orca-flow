@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { normalizeAgent } from "./agents.mjs";
+import { loadConfig } from "./config.mjs";
 import { capturePosition, gitCommonDir, gitRoot, scanSecrets } from "./git.mjs";
 import { withLock, writeAtomic } from "./lock.mjs";
 
@@ -17,13 +19,29 @@ function checkpointFile(cwd, slug) {
   return join(checkpointDir(cwd), `${slug}.json`);
 }
 
-export async function saveCheckpoint(slug, { phase = "build", agent = "claude", next = "", patchId = null, cwd = process.cwd() } = {}) {
+function resolveCheckpointAgent(cwd, rawAgent) {
+  if (rawAgent) {
+    try {
+      return normalizeAgent(rawAgent);
+    } catch {
+      return rawAgent;
+    }
+  }
+  try {
+    return loadConfig(cwd).config.agents.defaultLead;
+  } catch {
+    return "claude";
+  }
+}
+
+export async function saveCheckpoint(slug, { phase = "build", agent, next = "", patchId = null, cwd = process.cwd() } = {}) {
   const file = checkpointFile(cwd, slug);
   const pos = capturePosition(cwd);
+  const resolvedAgent = resolveCheckpointAgent(cwd, agent);
   const record = {
     slug,
     phase,
-    agent,
+    agent: resolvedAgent,
     next,
     patchId,
     branch: pos.branch,
@@ -121,7 +139,7 @@ export async function runCheckpoint(argv, { cwd = process.cwd() } = {}) {
     return 0;
   }
   if (action === "save") {
-    const { values } = parseArgs({ args: rest, options: { phase: { type: "string", default: "build" }, agent: { type: "string", default: "claude" }, next: { type: "string", default: "" }, "patch-id": { type: "string" } } });
+    const { values } = parseArgs({ args: rest, options: { phase: { type: "string", default: "build" }, agent: { type: "string" }, next: { type: "string", default: "" }, "patch-id": { type: "string" } } });
     const rec = await saveCheckpoint(slug, { phase: values.phase, agent: values.agent, next: values.next, patchId: values["patch-id"] ?? null, cwd });
     console.log(`${rec.slug} saved phase=${rec.phase} agent=${rec.agent} head=${rec.head.slice(0, 12)}`);
     return 0;

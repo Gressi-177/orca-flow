@@ -1,9 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveAgentsConfig } from "./agents.mjs";
 import { git, gitRoot } from "./git.mjs";
 
 export const KIT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+export const KIT_VERSION = JSON.parse(readFileSync(join(KIT_ROOT, "package.json"), "utf8")).version;
 
 export const DEFAULT_CONFIG = {
   version: 1,
@@ -14,6 +16,7 @@ export const DEFAULT_CONFIG = {
   agents: {
     defaultLead: "claude",
     allowedWorkers: ["claude", "codex", "antigravity"],
+    reviewMode: "auto",
     maxConcurrentWorkers: 3,
     tokenBudget: 150000,
     maxGateRuns: 2,
@@ -90,7 +93,11 @@ export function loadConfig(cwd = process.cwd()) {
     orcaRepo: user.orcaRepo || `name:${basename(root)}`,
     baseBranch: user.baseBranch || detectBaseBranch(root),
     tracker: { ...DEFAULT_CONFIG.tracker, ...(user.tracker ?? {}) },
-    agents: { ...DEFAULT_CONFIG.agents, ...(user.agents ?? {}) },
+    agents: resolveAgentsConfig({
+      ...DEFAULT_CONFIG.agents,
+      ...(user.agents ?? {}),
+      defaultLead: user.agents?.defaultLead,
+    }),
     commands: { ...DEFAULT_CONFIG.commands, ...(user.commands ?? {}) },
     gate: {
       ...DEFAULT_CONFIG.gate,

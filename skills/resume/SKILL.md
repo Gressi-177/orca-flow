@@ -1,6 +1,6 @@
 ---
 name: resume
-version: 0.1.0
+version: 1.3.0
 description: Resume an interrupted ticket or hand off work across Claude, Codex, and Antigravity after re-proving real repository state.
 disable-model-invocation: true
 ---
@@ -11,8 +11,9 @@ Pick up paused or quota-exhausted work without trusting stale chat claims.
 
 ## Steps
 
-1. Inspect checkpoints and live Orca state:
+1. Inspect repo state, effort DAG, checkpoints, and live Orca state:
    ```sh
+   oflow status
    oflow checkpoint list
    oflow checkpoint check <slug>
    git status -sb && git log -n 5 --oneline
@@ -21,5 +22,5 @@ Pick up paused or quota-exhausted work without trusting stale chat claims.
    - If `oflow checkpoint check <slug>` exits `3` (`head-moved` or `branch-moved`), inspect `git log <recorded-head>..HEAD` before continuing.
    - Run `oflow gate` to verify the current head is actually green.
    - Check `oflow review check` to see whether a prior review `patch-id` still holds.
-3. If switching vendors due to a 5-hour quota limit, export a sanitized handoff (`oflow checkpoint handoff <slug>`) or dispatch the remaining steps in a fresh Orca worker on an available vendor.
+3. If switching vendors due to a 5-hour quota limit (or starting a fresh context in solo-vendor mode), export a sanitized handoff (`oflow checkpoint handoff <slug>`) and dispatch the remaining steps in a fresh Orca worker (`oflow worker <ticket> --agent <available-vendor>`).
 4. Resume at the verified phase with `build-ticket` or `lead-effort`.

@@ -1,0 +1,190 @@
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
+import os from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { detectInstalledAgents } from "./agents.mjs";
+import { KIT_ROOT, KIT_VERSION, loadConfig } from "./config.mjs";
+import { gitRoot, resolveCommit } from "./git.mjs";
+import { discoverKitSkills } from "./install.mjs";
+
+function hashSkillDir(dir) {
+  const hash = createHash("sha256");
+  function walk(cur) {
+    for (const entry of readdirSync(cur, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = join(cur, entry.name);
+      hash.update(entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile()) hash.update(readFileSync(full));
+    }
+  }
+  walk(dir);
+  return hash.digest("hex");
+}
+
+function checkSkillsSync(home, allowedWorkers) {
+  const kitSkills = discoverKitSkills(KIT_ROOT);
+  const universalRoot = join(home, ".agents", "skills");
+  let synced = 0;
+  const linkTargets = [];
+  if (allowedWorkers.includes("claude")) linkTargets.push({ id: "claude", dir: join(home, ".claude", "skills") });
+  if (allowedWorkers.includes("antigravity")) linkTargets.push({ id: "antigravity", dir: join(home, ".gemini", "config", "skills") });
+
+  const brokenTargets = new Set();
+  for (const skill of kitSkills) {
+    const destDir = join(universalRoot, skill.name);
+    if (!existsSync(destDir) || hashSkillDir(destDir) !== skill.hash) continue;
+    synced++;
+    for (const target of linkTargets) {
+      const linkPath = join(target.dir, skill.name);
+      const st = lstatSync(linkPath, { throwIfNoEntry: false });
+      const valid = Boolean(
+        st &&
+        existsSync(linkPath) &&
+        (!st.isSymbolicLink() || resolve(dirname(linkPath), readlinkSync(linkPath)) === resolve(destDir)),
+      );
+      if (!valid) brokenTargets.add(target.id);
+    }
+  }
+
+  if (synced < kitSkills.length) {
+    return {
+      id: "skills",
+      status: "warn",
+      detail: `${synced}/${kitSkills.length} skills synced; run "oflow install"`,
+    };
+  }
+  if (brokenTargets.size > 0) {
+    return {
+      id: "skills",
+      status: "warn",
+      detail: `missing agent skill links for ${[...brokenTargets].join(", ")}; run "oflow install --agents ${allowedWorkers.join(",")}"`,
+    };
+  }
+  return { id: "skills", status: "ok", detail: `${kitSkills.length}/${kitSkills.length} skills synced` };
+}
+
+/**
+ * Read-only health check across Node runtime, git repo, skill sync, and active agents.
+ */
+export function diagnoseEnvironment({
+  cwd = process.cwd(),
+  home = os.homedir(),
+  pathEnv = process.env.PATH ?? "",
+  runCustomDoctor = true,
+} = {}) {
+  const checks = [];
+  const major = Number.parseInt(process.versions.node.split(".")[0], 10);
+  checks.push(
+    major >= 22
+      ? { id: "node", status: "ok", detail: `Node v${process.versions.node} (>= 22)` }
+      : { id: "node", status: "fail", detail: `Node v${process.versions.node} (< 22 required)` },
+  );
+
+  const root = gitRoot(cwd);
+  checks.push(
+    root
+      ? { id: "git", status: "ok", detail: `repo ${root}` }
+      : { id: "git", status: "warn", detail: "not inside a git repository" },
+  );
+
+  const { config } = loadConfig(cwd);
+  const allowed = config.agents.allowedWorkers;
+  checks.push(checkSkillsSync(home, allowed));
+
+  const installed = detectInstalledAgents({ home, pathEnv });
+  const missingAgents = allowed.filter((id) => !installed.includes(id));
+  checks.push(
+    missingAgents.length === 0
+      ? { id: "agents", status: "ok", detail: `active: ${allowed.join(", ")}` }
+      : { id: "agents", status: "warn", detail: `missing CLI/config on host for: ${missingAgents.join(", ")}` },
+  );
+
+  if (root) {
+    let hasHead = false;
+    try {
+      resolveCommit(root, "HEAD");
+      hasHead = true;
+    } catch {
+      hasHead = false;
+    }
+    if (hasHead) {
+      try {
+        resolveCommit(root, config.baseBranch);
+        checks.push({ id: "base-branch", status: "ok", detail: `baseBranch=${config.baseBranch}` });
+      } catch {
+        checks.push({ id: "base-branch", status: "fail", detail: `baseBranch "${config.baseBranch}" not found` });
+      }
+    } else {
+      checks.push({ id: "base-branch", status: "warn", detail: "repository has no commits yet" });
+    }
+
+    const agentsMd = join(root, "AGENTS.md");
+    if (!existsSync(agentsMd)) {
+      checks.push({ id: "agents-md", status: "warn", detail: 'AGENTS.md not found; run "oflow init"' });
+    } else {
+      const lines = readFileSync(agentsMd, "utf8").trimEnd().split(/\r?\n/).length;
+      checks.push(
+        lines <= 60
+          ? { id: "agents-md", status: "ok", detail: `AGENTS.md (${lines} lines <= 60)` }
+          : { id: "agents-md", status: "warn", detail: `AGENTS.md has ${lines} lines (> 60 limit)` },
+      );
+      if (allowed.includes("claude")) {
+        checks.push(
+          existsSync(join(root, "CLAUDE.md"))
+            ? { id: "claude-md", status: "ok", detail: "CLAUDE.md present" }
+            : { id: "claude-md", status: "warn", detail: "missing CLAUDE.md symlink" },
+        );
+      }
+    }
+
+    const custom = config.commands?.doctor?.trim();
+    if (runCustomDoctor && custom && custom !== "true" && process.env.OFLOW_IN_DOCTOR !== "1") {
+      try {
+        execFileSync("sh", ["-c", custom], {
+          cwd: root,
+          env: { ...process.env, OFLOW_IN_DOCTOR: "1" },
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+        checks.push({ id: "custom-doctor", status: "ok", detail: `custom doctor passed (${custom})` });
+      } catch (err) {
+        const msg = String(err.stderr || err.message).trim().split("\n")[0];
+        checks.push({ id: "custom-doctor", status: "fail", detail: `custom doctor failed (${custom}): ${msg}` });
+      }
+    }
+  }
+
+  const errors = checks.filter((c) => c.status === "fail");
+  const warnings = checks.filter((c) => c.status === "warn");
+  return { version: KIT_VERSION, ok: errors.length === 0, warnings, errors, checks };
+}
+
+export async function runDoctor(argv = [], { cwd = process.cwd(), home = os.homedir() } = {}) {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      json: { type: "boolean", default: false },
+      strict: { type: "boolean", default: false },
+      home: { type: "string" },
+      "no-custom": { type: "boolean", default: false },
+    },
+  });
+  const res = diagnoseEnvironment({
+    cwd,
+    home: values.home ? resolve(values.home) : home,
+    runCustomDoctor: !values["no-custom"],
+  });
+  if (values.json) {
+    console.log(JSON.stringify(res, null, 2));
+  } else {
+    console.log(`orca-flow doctor v${res.version}`);
+    for (const c of res.checks) {
+      const tag = c.status === "ok" ? "[OK]" : c.status === "warn" ? "[WARN]" : "[FAIL]";
+      console.log(`  ${tag.padEnd(6)} ${c.id.padEnd(14)} ${c.detail}`);
+    }
+    console.log(`Summary: ${res.errors.length} error(s), ${res.warnings.length} warning(s)`);
+  }
+  return !res.ok || (values.strict && res.warnings.length > 0) ? 1 : 0;
+}

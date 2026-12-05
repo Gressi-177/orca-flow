@@ -19,5 +19,8 @@ jobs:
         with:
           node-version: "22"
       - run: npm test
+      - run: node bin/oflow.mjs --version
+      - run: node bin/oflow.mjs status
       - run: node bin/oflow.mjs gate --force
+      - run: node bin/oflow.mjs review verify-ci
       - run: node bin/oflow.mjs site --check

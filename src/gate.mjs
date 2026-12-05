@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readlinkSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { loadConfig } from "./config.mjs";
@@ -32,16 +32,10 @@ export function countCodeLines(filePath) {
   return count;
 }
 
-export function runRatchet(root, gateConfig) {
-  const baselinePath = join(root, gateConfig.baselineFile || ".orca-flow-ratchet.txt");
-  const baseline = existsSync(baselinePath)
-    ? new Set(readFileSync(baselinePath, "utf8").split(/\r?\n/).map((l) => l.trim()).filter(Boolean))
-    : new Set();
-
+function findOversizedFiles(root, gateConfig) {
   const raw = git(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { allowFail: true }) ?? "";
   const files = [...new Set(raw.split("\0").filter((f) => f && CODE_EXT_RE.test(f) && existsSync(join(root, f))))].sort();
-  const oversized = new Set();
-  const errors = [];
+  const entries = [];
 
   for (const rel of files) {
     const budget = TEST_FILE_RE.test(rel)
@@ -50,8 +44,22 @@ export function runRatchet(root, gateConfig) {
         ? gateConfig.lineLimits.ui
         : gateConfig.lineLimits.code;
     const count = countCodeLines(join(root, rel));
-    if (count <= budget) continue;
-    oversized.add(rel);
+    if (count > budget) entries.push({ rel, count, budget });
+  }
+  return entries;
+}
+
+export function runRatchet(root, gateConfig) {
+  const baselinePath = join(root, gateConfig.baselineFile || ".orca-flow-ratchet.txt");
+  const baseline = existsSync(baselinePath)
+    ? new Set(readFileSync(baselinePath, "utf8").split(/\r?\n/).map((l) => l.trim()).filter(Boolean))
+    : new Set();
+
+  const entries = findOversizedFiles(root, gateConfig);
+  const oversized = new Set(entries.map((e) => e.rel));
+  const errors = [];
+
+  for (const { rel, count, budget } of entries) {
     if (!baseline.has(rel)) {
       errors.push(`${rel}: ${count} code lines (limit: ${budget})`);
     }
@@ -66,6 +74,17 @@ export function runRatchet(root, gateConfig) {
   return { ok: errors.length === 0, errors, oversizedCount: oversized.size };
 }
 
+/**
+ * Write or remove the ratchet baseline file to match current oversized legacy files.
+ */
+export function updateRatchetBaseline(root, gateConfig) {
+  const baselinePath = join(root, gateConfig.baselineFile || ".orca-flow-ratchet.txt");
+  const files = findOversizedFiles(root, gateConfig).map((e) => e.rel);
+  if (files.length > 0) writeAtomic(baselinePath, `${files.join("\n")}\n`);
+  else if (existsSync(baselinePath)) rmSync(baselinePath, { force: true });
+  return { baselinePath, count: files.length, files };
+}
+
 function buildSteps(root, checkedFiles, preset) {
   const steps = [];
   const jsFiles = checkedFiles.filter((f) => /\.(?:[cm]?js)$/i.test(f) && existsSync(join(root, f)));
@@ -73,8 +92,9 @@ function buildSteps(root, checkedFiles, preset) {
   const pyFiles = checkedFiles.filter((f) => /\.py$/i.test(f) && existsSync(join(root, f)));
 
   if (preset === "node-ts") {
-    if (existsSync(join(root, "node_modules/.bin/oxlint")) && tsFiles.length) {
-      steps.push({ name: "oxlint", cmd: "npx", args: ["oxlint", "--deny-warnings", ...tsFiles] });
+    const lintTargets = [...tsFiles, ...jsFiles];
+    if (existsSync(join(root, "node_modules/.bin/oxlint")) && lintTargets.length) {
+      steps.push({ name: "oxlint", cmd: "npx", args: ["oxlint", "--deny-warnings", ...lintTargets] });
     } else if (jsFiles.length) {
       for (const f of jsFiles) steps.push({ name: `syntax ${f}`, cmd: "node", args: ["--check", f] });
     }
@@ -132,9 +152,14 @@ function fingerprint(root, base, head, files, steps) {
 export async function runGate(argv = [], { cwd = process.cwd() } = {}) {
   const { values } = parseArgs({
     args: argv,
-    options: { base: { type: "string" }, force: { type: "boolean", default: false } },
+    options: { base: { type: "string" }, force: { type: "boolean", default: false }, "update-baseline": { type: "boolean", default: false } },
   });
   const { root, config } = loadConfig(cwd);
+  if (values["update-baseline"]) {
+    const res = updateRatchetBaseline(root, config.gate);
+    console.log(`ratchet baseline updated (${res.count} oversized)`);
+    return 0;
+  }
   const base = values.base || config.baseBranch;
   const head = git(root, ["rev-parse", "HEAD"], { allowFail: true })?.trim() || "UNBORN";
   const allChanged = head === "UNBORN" || values.force

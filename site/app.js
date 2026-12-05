@@ -11,6 +11,7 @@ import { initPlaybook, renderPlaybook } from "./playbook.js";
 const isWin = typeof navigator !== "undefined" && /Win/i.test(navigator.userAgent || "");
 const state = {
   lang: "en", theme: "dark", cliMode: isWin ? "win" : "unix", wtId: "auth", autoAde: false,
+  activeAgents: ["claude", "codex", "antigravity"],
   signals: new Set(["auth"]), stack: "node-ts", cat: "all", query: "", expanded: false, cmdIdx: 0, cmdQuery: ""
 };
 const $ = (s) => document.querySelector(s);
@@ -95,14 +96,21 @@ function renderPipeline(animate = false) {
   $$("[data-sig]").forEach((b) => b.classList.toggle("active", state.signals.has(b.dataset.sig)));
   const crit = state.signals.has("auth") || state.signals.has("billing") || state.signals.has("db");
   const std = !crit && state.signals.has("large");
+  const solo = state.activeAgents.length === 1;
   setAct("[data-preset]", "preset", crit ? "crit" : std ? "std" : "fast");
   const laneEl = $("#pipeLaneOut"), gateEl = $("#pipeGateOut");
   if (crit) {
     laneEl.textContent = state.lang === "vi" ? "LUỒNG TỐI TRỌNG (CRITICAL)" : "CRITICAL PATH LANE";
-    laneEl.style.color = "var(--amber)"; gateEl.textContent = state.lang === "vi" ? "1x Review chéo AI + Duyệt Tay/Mobile" : "1x Cross-Vendor AI + Human Approve";
+    laneEl.style.color = "var(--amber)";
+    gateEl.textContent = solo
+      ? (state.lang === "vi" ? "1x Review độc lập + Duyệt Tay/Mobile" : "1x Fresh-Context Review + Human Approve")
+      : (state.lang === "vi" ? "1x Review chéo AI + Duyệt Tay/Mobile" : "1x Cross-Vendor AI + Human Approve");
   } else if (std) {
     laneEl.textContent = state.lang === "vi" ? "LUỒNG TIÊU CHUẨN" : "STANDARD FEATURE LANE";
-    laneEl.style.color = "var(--cyan)"; gateEl.textContent = state.lang === "vi" ? "Gate cục bộ + 1x Review chéo AI" : "Local Gate + 1x Cross-Vendor Review";
+    laneEl.style.color = "var(--cyan)";
+    gateEl.textContent = solo
+      ? (state.lang === "vi" ? "Gate cục bộ + 1x Review độc lập" : "Local Gate + 1x Fresh-Context Review")
+      : (state.lang === "vi" ? "Gate cục bộ + 1x Review chéo AI" : "Local Gate + 1x Cross-Vendor Review");
   } else {
     laneEl.textContent = state.lang === "vi" ? "LUỒNG NHANH (FAST)" : "FAST LANE (<= 50 LOC)";
     laneEl.style.color = "var(--green)"; gateEl.textContent = state.lang === "vi" ? "Gate thay đổi + Tự mở PR" : "Changed Gate + Solo PR";
@@ -110,20 +118,40 @@ function renderPipeline(animate = false) {
   const stepper = $("#pipeStepper"); stepper.replaceChildren();
   PIPELINE_STAGES.forEach((st, idx) => {
     const bypassed = !crit && !std && idx === 3, isHuman = crit && idx >= 3;
-    const subTxt = bypassed ? t("pipe.stSkip") : isHuman ? t(idx === 3 ? "pipe.stPeer" : "pipe.stHuman") : idx === 3 ? t("pipe.stPeer") : t("pipe.stRun");
+    const revSub = solo ? t("pipe.stSolo") : t("pipe.stPeer");
+    const subTxt = bypassed ? t("pipe.stSkip") : idx === 3 ? revSub : isHuman ? t("pipe.stHuman") : t("pipe.stRun");
+    const label = idx === 3 && !bypassed && solo ? (state.lang === "vi" ? "04 Review độc lập" : "04 Fresh-Ctx") : st[state.lang];
     const node = make("div", `step-node mono ${isHuman ? "human" : bypassed ? "bypassed" : "active"}`);
-    node.append(make("span", "", st[state.lang]), make("span", `pill ${bypassed ? "rose" : isHuman ? "amber" : "green"} mono`, subTxt));
+    node.append(make("span", "", label), make("span", `pill ${bypassed ? "rose" : isHuman ? "amber" : "green"} mono`, subTxt));
     stepper.append(node);
   });
   const ratio = crit ? 1 : std ? 0.85 : 0.62;
   if (animate) animatePipeline({ beamEl: $("#pipeBeam"), ratio }); else $("#pipeBeam").style.transform = `scaleX(${ratio})`;
 }
 
+function effectiveStackJson() {
+  const cfg = STACKS[state.stack];
+  const cloned = structuredClone(cfg.json);
+  cloned.agents = {
+    ...cloned.agents,
+    defaultLead: state.activeAgents[0],
+    allowedWorkers: [...state.activeAgents],
+    reviewMode: state.activeAgents.length === 1 ? "independent" : "cross-vendor",
+  };
+  return cloned;
+}
+
 function renderStack() {
   const cfg = STACKS[state.stack]; setAct("[data-stack]", "stack", state.stack);
+  $$("[data-agent]").forEach((b) => b.classList.toggle("active", state.activeAgents.includes(b.dataset.agent)));
+  const n = state.activeAgents.length;
+  const topo = n === 1 ? "SOLO" : n === 2 ? "DUO" : "TRI";
+  const modeLbl = n === 1 ? (state.lang === "vi" ? "ĐỘC LẬP" : "INDEPENDENT") : (state.lang === "vi" ? "REVIEW CHÉO" : "CROSS-VENDOR");
+  const pill = $("#rosterModePill");
+  if (pill) { pill.textContent = `${topo} · ${modeLbl}`; pill.className = `pill ${n === 1 ? "amber" : "cyan"} mono`; }
   $("#stackSummary").textContent = state.lang === "vi" ? cfg.summaryVi : cfg.summaryEn;
   const ed = $("#stackEditor"); ed.replaceChildren();
-  JSON.stringify(cfg.json, null, 2).split("\n").forEach((ln, i) => {
+  JSON.stringify(effectiveStackJson(), null, 2).split("\n").forEach((ln, i) => {
     const row = make("div", "term-line"), code = make("span");
     row.append(make("span", "term-ln", String(i + 1)));
     const m = ln.match(/^(\s*)"([^"]+)":\s*(.+)$/);
@@ -167,7 +195,7 @@ function getCmdkItems() {
     ["01 · Kịch bản 4 Chặng", "01 · How It Works (4-Phase)", "JUMP", () => scrollToTarget("#cinema")],
     ["02 · Cách dùng & Mẫu Copy", "02 · Playbook & Templates", "JUMP", () => scrollToTarget("#playbook")],
     ["03 · Cơ chế khóa & .orca-flow.json", "03 · Guardrails & Config", "JUMP", () => scrollToTarget("#guardrails")],
-    ["04 · Bảng tra cứu 24 mục", "04 · Catalog (24 Assets)", "JUMP", () => scrollToTarget("#directory")],
+    ["04 · Bảng tra cứu 32 mục", "04 · Catalog (32 Assets)", "JUMP", () => scrollToTarget("#directory")],
     ["Đổi Sáng / Tối", "Toggle Dark / Light Theme", "ACTION", toggleTheme],
     ["Switch Language: EN / VI", "Switch Language: EN / VI", "ACTION", () => setLang(state.lang === "en" ? "vi" : "en")]
   ].map(([vi, en, tag, fn]) => ({ label: state.lang === "vi" ? vi : en, tag, fn }));
@@ -209,7 +237,17 @@ function bindEvents() {
   });
   $$("[data-preset]").forEach((b) => b.onclick = () => { state.signals = new Set(b.dataset.preset === "crit" ? ["auth"] : b.dataset.preset === "std" ? ["large"] : ["docs"]); renderPipeline(true); });
   $$("[data-stack]").forEach((b) => b.onclick = () => { state.stack = b.dataset.stack; renderStack(); });
-  $("#copyJsonBtn").onclick = () => copyText(JSON.stringify(STACKS[state.stack].json, null, 2));
+  $$("[data-agent]").forEach((b) => b.onclick = () => {
+    const id = b.dataset.agent;
+    const has = state.activeAgents.includes(id);
+    if (has && state.activeAgents.length === 1) return;
+    state.activeAgents = has
+      ? state.activeAgents.filter((a) => a !== id)
+      : ["claude", "codex", "antigravity"].filter((a) => a === id || state.activeAgents.includes(a));
+    renderPipeline(true); renderStack();
+  });
+  $("#copyInitBtn").onclick = () => copyText(`oflow init --preset ${state.stack} --agents ${state.activeAgents.join(",")}`);
+  $("#copyJsonBtn").onclick = () => copyText(JSON.stringify(effectiveStackJson(), null, 2));
   $$("[data-cat]").forEach((b) => b.onclick = () => { state.cat = b.dataset.cat; if (state.cat === "all") state.expanded = true; renderDirectory(); });
   $("#dirExpandBtn").onclick = () => { state.expanded = !state.expanded; renderDirectory(); };
   $("#dirSearch").oninput = (e) => { state.query = e.target.value; renderDirectory(); };

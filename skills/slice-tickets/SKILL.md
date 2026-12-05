@@ -1,7 +1,7 @@
 ---
 name: slice-tickets
-version: 0.1.0
-description: Break an approved spec into dependency-ordered vertical slices sized under 150k tokens and assigned across Claude, Codex, and Antigravity.
+version: 1.3.0
+description: Break an approved spec into dependency-ordered vertical slices sized under 150k tokens and assigned across enabled agents.
 disable-model-invocation: true
 ---
 
@@ -16,13 +16,15 @@ Split `.scratch/<effort>/spec.md` into independent, verifiable vertical tickets 
 
 ## Vendor assignment
 
+Read `agents.allowedWorkers` and `agents.defaultLead` from `.orca-flow.json` (`oflow agents status`) first. Assign `Agent:` only from enabled vendors (or use `Agent: auto` for `defaultLead`); in 1-agent setups, assign all parallel worktrees to that active agent:
+
 - `Agent: codex` — well-specified backend logic, reproducing bug tests, docs sync, data pipelines.
 - `Agent: claude` — UI/UX fidelity, ambiguous flows, urgent fixes, or critical paths (`Model: opus` for design/critical, `sonnet` by default).
-- `Agent: antigravity` — cross-module refactors, browser QA, or quota balancing when Claude/Codex hit rate limits.
+- `Agent: antigravity` (alias `agy`) — cross-module refactors, browser QA, or quota balancing when Claude/Codex hit rate limits.
 
 ## Ticket format (`.scratch/<effort>/issues/NN-slug.md`)
 
-Include: `## Goal`, `## Constraints`, `## Definition of done` (naming exact checks and `verify-app` flow), `Blocked by:`, `Agent:`, `Model:`, and `Status: ready-for-agent`.
+Include: `## Goal`, `## Constraints`, `## Definition of done` (naming exact checks and `verify-app` flow), `Touches:` (comma-separated globs/paths the ticket may edit to avoid parallel merge conflicts), `Blocked by:`, `Agent:`, `Model:`, and `Status: ready-for-agent`.
 
 ## Done when
 

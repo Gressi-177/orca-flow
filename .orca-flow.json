@@ -27,6 +27,8 @@
     "preset": "custom",
     "ignorePaths": [
       "README.md",
+      "CHANGELOG.md",
+      "ROADMAP.md",
       "AGENTS.md",
       "LICENSE",
       ".gitignore",

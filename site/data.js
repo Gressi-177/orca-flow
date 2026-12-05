@@ -1,4 +1,5 @@
 export const CLI_MODES = {
+  npx: "npx orca-flow@latest install --agents auto",
   unix: "git clone https://github.com/Gressi-177/orca-flow ~/.orca-flow\nnpm --prefix ~/.orca-flow link && oflow install",
   win: "git clone https://github.com/Gressi-177/orca-flow \"$HOME\\.orca-flow\"\nnpm --prefix \"$HOME\\.orca-flow\" link; oflow install",
   init: "cd your-project\noflow init --preset auto && oflow gate"
@@ -209,12 +210,20 @@ export const STACKS = {
 export const CATALOG = [
   { type: "cli", surface: "cli", id: "oflow install", budget: "TERMINAL", cmd: "oflow install", en: "Install 11 skills cleanly to Claude, Codex & AGY", vi: "Cài 11 skill đồng bộ sang Claude, Codex & AGY" },
   { type: "cli", surface: "cli", id: "oflow init", budget: "TERMINAL", cmd: "oflow init --preset auto", en: "Attach kit to any repo (.orca-flow.json + AGENTS.md)", vi: "Gắn kit vào dự án bất kỳ (.orca-flow.json + AGENTS.md)" },
+  { type: "cli", surface: "cli", id: "oflow agents", budget: "TERMINAL", cmd: "oflow agents set claude,agy", en: "Switch 1, 2, or 3 active agents (solo / duo / tri) & review routing", vi: "Bật 1, 2 hoặc 3 AI (solo / duo / tri) & luồng review tương ứng" },
+  { type: "cli", surface: "cli", id: "oflow doctor", budget: "TERMINAL", cmd: "oflow doctor", en: "Diagnose Node >= 22, git, skill sync, active agents & baseBranch", vi: "Kiểm tra Node >= 22, git, đồng bộ skill, CLI hãng AI & baseBranch" },
+  { type: "cli", surface: "cli", id: "oflow status", budget: "TERMINAL", cmd: "oflow status", en: "Inspect branch, verdict, checkpoints & effort ticket DAG readiness", vi: "Xem nhanh nhánh, verdict, checkpoint & DAG ticket sẵn sàng chạy" },
+  { type: "cli", surface: "cli", id: "oflow slice", budget: "TERMINAL", cmd: "oflow slice --sync-github --dry-run", en: "Sync .scratch vertical slices to GitHub Issues with #N blockers", vi: "Đồng bộ danh sách slice từ .scratch lên GitHub Issues kèm phụ thuộc #N" },
   { type: "cli", surface: "cli", id: "oflow worker", budget: "TERMINAL", cmd: "oflow worker T-01 --type feat", en: "Spawn isolated Orca worktree & agent launch command", vi: "Mở Orca worktree độc lập kèm lệnh chạy AI worker" },
+  { type: "cli", surface: "cli", id: "oflow worker --ready", budget: "TERMINAL", cmd: "oflow worker --ready --dry-run", en: "Launch conflict-free wave of unblocked tickets avoiding Touches: overlap", vi: "Phóng đợt ticket sẵn sàng song song, tự né xung đột file Touches:" },
   { type: "cli", surface: "cli", id: "oflow gate", budget: "TERMINAL", cmd: "oflow gate", en: "Run ratchet check, syntax/lint & cached Patch-ID seal", vi: "Chạy kiểm tra ratchet, lint & lưu dấu cache Patch-ID" },
+  { type: "cli", surface: "cli", id: "oflow hook", budget: "TERMINAL", cmd: "oflow hook install", en: "Install non-destructive pre-push hook (gate + secret scan)", vi: "Cài git hook pre-push an toàn (chạy gate + quét secret)" },
   { type: "cli", surface: "cli", id: "oflow review", budget: "TERMINAL", cmd: "oflow review run", en: "Launch cross-vendor review & seal merge-base Patch-ID", vi: "Chạy review chéo AI khác hãng & khóa dấu Patch-ID" },
+  { type: "cli", surface: "cli", id: "oflow review verify-ci", budget: "TERMINAL", cmd: "oflow review verify-ci", en: "Verify PR body patch-id seal & secret-free diff inside GitHub Actions", vi: "Xác thực dấu patch-id trên PR body & quét secret trong GitHub CI" },
   { type: "cli", surface: "cli", id: "oflow pr", budget: "TERMINAL", cmd: "oflow pr", en: "Secret scan, verdict check & risk-labeled GitHub PR", vi: "Quét secret, kiểm verdict & mở GitHub PR theo rủi ro" },
   { type: "cli", surface: "cli", id: "oflow checkpoint", budget: "TERMINAL", cmd: "oflow checkpoint handoff", en: "Snapshot state & 3-item handoff packet for 429 swap", vi: "Lưu snapshot & gói bàn giao 3 ý khi đổi hãng AI lúc 429" },
   { type: "cli", surface: "cli", id: "oflow stats", budget: "TERMINAL", cmd: "oflow stats <transcript.jsonl>", en: "Audit <150k token & repair-round budgets from logs", vi: "Kiểm toán ngưỡng 150k token & số vòng sửa lỗi" },
+  { type: "cli", surface: "cli", id: "oflow stats --dir", budget: "TERMINAL", cmd: "oflow stats --dir .logs --compare", en: "Compare vendor ROI (cache hit, 1st-pass gate) across Claude, Codex & AGY", vi: "So sánh hiệu quả AI (cache hit, pass gate lần đầu) giữa Claude, Codex & AGY" },
   { type: "cli", surface: "cli", id: "oflow site", budget: "TERMINAL", cmd: "oflow site --port 4173", en: "Serve this interactive guide locally with zero build", vi: "Mở trang hướng dẫn & tương tác cục bộ không cần build" },
   { type: "slash", surface: "slash", id: "/setup-project", budget: "AI CHAT", cmd: "/setup-project Configure critical paths and doctor checks for this repo", en: "Tailor repo criticalPaths & glossary after oflow init", vi: "Tinh chỉnh criticalPaths & glossary ngay sau oflow init" },
   { type: "slash", surface: "slash", id: "/grill-spec", budget: "AI CHAT", cmd: "/grill-spec Stress-test edge cases before creating tickets", en: "Interview & poke holes in feature spec before coding", vi: "Chất vấn spec tìm lỗ hổng thiết kế trước khi viết code" },
