@@ -68,6 +68,24 @@ function checkSkillsSync(home, allowedWorkers) {
   return { id: "skills", status: "ok", detail: `${kitSkills.length}/${kitSkills.length} skills synced` };
 }
 
+function checkCiSeal(root) {
+  const wfDir = join(root, ".github", "workflows");
+  if (!existsSync(wfDir)) {
+    return { id: "ci-seal", status: "ok", detail: 'local patch-id active (optional GitHub CI: run "oflow init --with-ci")' };
+  }
+  const files = readdirSync(wfDir).filter((f) => /\.ya?ml$/i.test(f)).sort();
+  for (const file of files) {
+    const content = readFileSync(join(wfDir, file), "utf8");
+    if (!/\bverify-ci\b/.test(content)) continue;
+    if (!/fetch-depth:\s*0\b/.test(content)) {
+      return { id: "ci-seal", status: "warn", detail: `${file} runs verify-ci without fetch-depth: 0 (merge-base requires git history)` };
+    }
+    const isAdvisory = /verify-ci[^\n]*--mode(?:=|\s+)advisory\b/.test(content);
+    return { id: "ci-seal", status: "ok", detail: `GitHub CI seal active (${file}, ${isAdvisory ? "advisory" : "strict"})` };
+  }
+  return { id: "ci-seal", status: "ok", detail: 'local patch-id active (optional GitHub CI: run "oflow init --with-ci")' };
+}
+
 /**
  * Read-only health check across Node runtime, git repo, skill sync, and active agents.
  */
@@ -162,6 +180,7 @@ export function diagnoseEnvironment({
             : 'optional PreToolUse guard off (run "oflow guard install")',
         });
       }
+      if (!stealth) checks.push(checkCiSeal(root));
     }
 
     if (runCustomDoctor && hasOrcaCli(pathEnv) && process.env.OFLOW_IN_DOCTOR !== "1" && config.commands?.bootstrap && config.commands.bootstrap !== "true") {

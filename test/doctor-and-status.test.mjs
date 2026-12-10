@@ -204,6 +204,23 @@ test("compareSemver, checkUpdateStatus caching/offline, doctor version warn, TTY
     assert.equal(executed.length, 0);
     assert.equal(await runUpgrade([], { cwd: repo, home, fetchFn: mockFetch, execFn: execMock }), 0);
     assert.deepEqual(executed, ["npm install -g orca-flow@latest", "oflow install --agents auto"]);
+
+    // ci-seal diagnostics: ok without workflow, warn when missing fetch-depth: 0, ok when configured properly
+    const noWf = diagnoseEnvironment({ cwd: repo, home, pathEnv: "", runCustomDoctor: false });
+    assert.equal(noWf.checks.find((c) => c.id === "ci-seal")?.status, "ok");
+
+    const wfDir = join(repo, ".github", "workflows");
+    mkdirSync(wfDir, { recursive: true });
+    const wfPath = join(wfDir, "orca-flow.yml");
+    writeFileSync(wfPath, "steps:\n  - uses: actions/checkout@v4\n  - run: npx orca-flow review verify-ci\n");
+    const shallowWf = diagnoseEnvironment({ cwd: repo, home, pathEnv: "", runCustomDoctor: false });
+    assert.equal(shallowWf.checks.find((c) => c.id === "ci-seal")?.status, "warn");
+    assert.match(shallowWf.checks.find((c) => c.id === "ci-seal")?.detail, /fetch-depth: 0/);
+
+    writeFileSync(wfPath, "steps:\n  - uses: actions/checkout@v4\n    with:\n      fetch-depth: 0\n  - run: npx orca-flow review verify-ci --mode advisory\n");
+    const validWf = diagnoseEnvironment({ cwd: repo, home, pathEnv: "", runCustomDoctor: false });
+    assert.equal(validWf.checks.find((c) => c.id === "ci-seal")?.status, "ok");
+    assert.match(validWf.checks.find((c) => c.id === "ci-seal")?.detail, /advisory/);
   } finally {
     rmSync(home, { recursive: true, force: true });
     rmSync(repo, { recursive: true, force: true });

@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { CATALOG } from "../site/data.js";
 import { KIT_ROOT, KIT_VERSION, parseFrontmatter } from "../src/config.mjs";
 import { discoverKitSkills } from "../src/install.mjs";
+import { startSiteServer } from "../src/site-server.mjs";
 
 test("all 11 skills and 4 checklists exist at v1.6.0 with portable paths and correct invocation mode", () => {
   assert.equal(KIT_VERSION, "1.6.0");
@@ -26,8 +27,8 @@ test("all 11 skills and 4 checklists exist at v1.6.0 with portable paths and cor
   }
 });
 
-test("landing page has 37 catalog entries, zero CDN scripts, and complete EN and VI translations for every data-i18n key", async () => {
-  assert.equal(CATALOG.length, 37);
+test("landing page has 38 catalog entries, zero CDN scripts, serves seal-lab.js, and has complete EN/VI translations", async () => {
+  assert.equal(CATALOG.length, 38);
   const html = readFileSync(join(KIT_ROOT, "site", "index.html"), "utf8");
   assert.doesNotMatch(html, /cdn\.jsdelivr\.net/i, "Landing page should not depend on external CDN scripts");
   const i18nJs = readFileSync(join(KIT_ROOT, "site", "i18n.js"), "utf8");
@@ -40,5 +41,16 @@ test("landing page has 37 catalog entries, zero CDN scripts, and complete EN and
   for (const k of keys) {
     assert.equal(enBlock.includes(`"${k}"`), true, `Missing EN key: ${k}`);
     assert.equal(viBlock.includes(`"${k}"`), true, `Missing VI key: ${k}`);
+  }
+
+  const { server, url } = await startSiteServer({ port: 0 });
+  try {
+    const homeRes = await fetch(url);
+    assert.equal(homeRes.status, 200);
+    const labRes = await fetch(`${url}seal-lab.js`);
+    assert.equal(labRes.status, 200);
+    assert.match(await labRes.text(), /SEAL_SCENARIOS/);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
   }
 });

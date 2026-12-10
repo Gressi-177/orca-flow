@@ -26,6 +26,16 @@ export function appendVerdictSeal(body, sealParams) {
 }
 
 /**
+ * Insert or replace an orca-flow-verdict seal comment in a PR body.
+ */
+export function upsertVerdictSeal(body, sealParams) {
+  const text = String(body || "").trimEnd();
+  const seal = formatVerdictSeal(sealParams);
+  if (SEAL_RE.test(text)) return text.replace(SEAL_RE, seal);
+  return text ? `${text}\n\n${seal}` : seal;
+}
+
+/**
  * Parse an orca-flow-verdict seal comment from a PR body.
  */
 export function parseVerdictSeal(text) {

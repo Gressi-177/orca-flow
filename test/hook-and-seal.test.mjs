@@ -6,8 +6,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { claudeGuardStatus, installClaudeGuard } from "../src/guard.mjs";
 import { hookStatus, installHook, runPrePushHook, uninstallHook } from "../src/hook.mjs";
+import { runPr } from "../src/pr.mjs";
 import { recordVerdict, runReview } from "../src/review.mjs";
-import { appendVerdictSeal, parseVerdictSeal, verifyCiVerdict } from "../src/seal.mjs";
+import { appendVerdictSeal, parseVerdictSeal, upsertVerdictSeal, verifyCiVerdict } from "../src/seal.mjs";
 
 function git(cwd, ...args) {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -153,6 +154,76 @@ test("seal and oflow review verify-ci survive clean rebase, reject post-review e
     assert.equal(claudeGuardStatus({ cwd: repo, global: false }).installed, true);
     const guardCmd = JSON.parse(readFileSync(join(repo, ".claude", "settings.json"), "utf8")).hooks.PreToolUse[0].hooks[0].command;
     assert.doesNotMatch(guardCmd, /\/Users\/|\/tmp\/|\/private\//);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test("upsertVerdictSeal replaces existing PR seal cleanly and runPr updates an open PR seal via gh pr edit", async () => {
+  const initial = appendVerdictSeal("## Summary\nPreserve custom notes.", {
+    lane: "standard",
+    base: "main",
+    patchId: "1".repeat(40),
+    by: "agent:codex",
+  });
+  const replaced = upsertVerdictSeal(initial, {
+    lane: "standard",
+    base: "main",
+    patchId: "2".repeat(40),
+    by: "agent:codex",
+  });
+  assert.match(replaced, /Preserve custom notes\./);
+  assert.equal(parseVerdictSeal(replaced)?.patchId, "2".repeat(40));
+  assert.equal((replaced.match(/orca-flow-verdict:/g) || []).length, 1);
+
+  const repo = mkdtempSync(join(tmpdir(), "oflow-pr-reseal-"));
+  try {
+    git(repo, "init", "-b", "main");
+    git(repo, "config", "user.email", "test@example.com");
+    git(repo, "config", "user.name", "Test");
+    writeFileSync(join(repo, ".orca-flow.json"), JSON.stringify({ baseBranch: "main" }));
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "init");
+
+    git(repo, "checkout", "-b", "feat/reseal");
+    writeFileSync(join(repo, "feature.js"), "export const v = 2;\n");
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "feat: reseal");
+    const rec = await recordVerdict({ cwd: repo, by: "agent:codex", base: "main" });
+
+    const gitCalls = [];
+    const ghCalls = [];
+    const gitRunner = (args) => gitCalls.push(args);
+
+    // 1. Open PR exists -> gh pr edit preserves body text and replaces seal in-place
+    const editGh = (args) => {
+      ghCalls.push(args);
+      if (args[0] === "pr" && args[1] === "view") {
+        return JSON.stringify({
+          state: "OPEN",
+          url: "https://github.com/demo/repo/pull/7",
+          body: `## Context\nKeep me\n\n<!-- orca-flow-verdict: lane=standard patch-id=${"0".repeat(40)} by=agent:codex base=main -->`,
+        });
+      }
+      return "";
+    };
+    assert.equal(await runPr([], { cwd: repo, gitRunner, ghRunner: editGh }), 0);
+    assert.equal(gitCalls[0][0], "push");
+    const editCall = ghCalls.find((c) => c[1] === "edit");
+    assert.ok(editCall);
+    const editedBody = editCall[editCall.indexOf("--body") + 1];
+    assert.match(editedBody, /Keep me/);
+    assert.equal(parseVerdictSeal(editedBody)?.patchId, rec.patchId);
+
+    // 2. No open PR -> falls back to gh pr create
+    const createCalls = [];
+    const createGh = (args) => {
+      createCalls.push(args);
+      if (args[0] === "pr" && args[1] === "view") throw new Error("no pull requests found");
+      return "https://github.com/demo/repo/pull/8\n";
+    };
+    assert.equal(await runPr(["--title", "Add reseal"], { cwd: repo, gitRunner, ghRunner: createGh, orcaRunner: () => {} }), 0);
+    assert.ok(createCalls.some((c) => c[1] === "create"));
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }

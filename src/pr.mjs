@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { loadConfig } from "./config.mjs";
 import { capturePosition, changedFiles, git, matchesAnyGlob, mergeBase, scanSecrets } from "./git.mjs";
 import { checkVerdict, matchingChecklists } from "./review.mjs";
-import { appendVerdictSeal, formatVerdictSeal } from "./seal.mjs";
+import { formatVerdictSeal, upsertVerdictSeal } from "./seal.mjs";
 
 export function evaluatePrPreflight(cwd = process.cwd(), { base } = {}) {
   const { root, config } = loadConfig(cwd);
@@ -37,7 +37,26 @@ export function evaluatePrPreflight(cwd = process.cwd(), { base } = {}) {
   };
 }
 
-export async function runPr(argv, { cwd = process.cwd() } = {}) {
+function findOpenPr(branch, ghExec) {
+  try {
+    const raw = ghExec(["pr", "view", branch, "--json", "url,body,state"]);
+    const parsed = JSON.parse(raw);
+    if (parsed?.state === "OPEN" && parsed?.url) {
+      return { url: parsed.url, body: parsed.body ?? "", state: parsed.state };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function withIssueLink(text, issueNum) {
+  if (!issueNum || /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#\d+/i.test(text)) return text;
+  const trimmed = String(text || "").trimEnd();
+  return trimmed ? `${trimmed}\n\nCloses #${issueNum}` : `Closes #${issueNum}`;
+}
+
+export async function runPr(argv, { cwd = process.cwd(), gitRunner, ghRunner, orcaRunner } = {}) {
   const { values } = parseArgs({
     args: argv,
     options: {
@@ -45,6 +64,7 @@ export async function runPr(argv, { cwd = process.cwd() } = {}) {
       body: { type: "string" },
       base: { type: "string" },
       closes: { type: "string" },
+      update: { type: "boolean", default: false },
       "skip-review": { type: "boolean", default: false },
       "dry-run": { type: "boolean", default: false },
       json: { type: "boolean", default: false },
@@ -78,15 +98,19 @@ export async function runPr(argv, { cwd = process.cwd() } = {}) {
   };
   let rawBody = values.body || `## Lane & Critical path\nLane: ${pre.lane}\nTouches critical path: ${criticalLine}\n\n## Verdict\n${verdictLine}`;
   const issueNum = values.closes?.replace(/^#/, "") || branch.match(/(?:^|\/)(?:issue|gh)-(\d+)(?:\b|-)/i)?.[1] || null;
-  if (issueNum && !/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#\d+/i.test(rawBody)) {
-    rawBody = `${rawBody.trimEnd()}\n\nCloses #${issueNum}`;
-  }
-  const body = appendVerdictSeal(rawBody, sealParams);
+  rawBody = withIssueLink(rawBody, issueNum);
+  const body = upsertVerdictSeal(rawBody, sealParams);
+
+  const ghExec = ghRunner || ((args) => execFileSync("gh", args, { cwd: pre.root, encoding: "utf8" }));
+  const gitExec = gitRunner || ((args) => execFileSync("git", args, { cwd: pre.root, stdio: "inherit" }));
+  const orcaExec = orcaRunner || ((args) => execFileSync("orca", args, { cwd: pre.root, stdio: "inherit" }));
 
   if (values["dry-run"]) {
+    const existing = ghRunner ? findOpenPr(branch, ghExec) : null;
     if (values.json) {
       console.log(JSON.stringify({
         preflight: "ok",
+        action: existing || values.update ? "update" : "create",
         lane: pre.lane,
         branch,
         closesIssue: issueNum ? Number(issueNum) : null,
@@ -102,20 +126,35 @@ export async function runPr(argv, { cwd = process.cwd() } = {}) {
     const byTag = pre.verdict.stored?.by ? ` by=${pre.verdict.stored.by}` : "";
     console.log(`preflight=ok lane=${pre.lane} branch=${branch} critical=${criticalLine} verdict=${pre.verdict.state}${byTag}`);
     console.log(`git push -u origin ${branch}`);
-    console.log(`gh pr create${baseFlag} --fill${values.title ? ` --title "${values.title}"` : ""}`);
+    if (existing) console.log(`gh pr edit ${existing.url} --body <updated-seal>`);
+    else console.log(`gh pr create${baseFlag} --fill${values.title ? ` --title "${values.title}"` : ""}`);
     console.log(`orca reference add <pr-url> --worktree current`);
     return 0;
   }
 
-  execFileSync("git", ["push", "-u", "origin", branch], { cwd: pre.root, stdio: "inherit" });
+  gitExec(["push", "-u", "origin", branch]);
+  const existing = findOpenPr(branch, ghExec);
+  if (existing) {
+    const baseText = withIssueLink(values.body || existing.body || rawBody, issueNum);
+    const updatedBody = upsertVerdictSeal(baseText, sealParams);
+    const editArgs = ["pr", "edit", existing.url, "--body", updatedBody];
+    if (values.title) editArgs.push("--title", values.title);
+    ghExec(editArgs);
+    console.log(`PR seal updated: ${existing.url}`);
+    return 0;
+  }
+
+  if (values.update) {
+    throw new Error(`No open PR found for branch "${branch}" to update.`);
+  }
   const ghArgs = ["pr", "create", "--body", body];
   if (targetBase && targetBase !== "HEAD") ghArgs.push("--base", targetBase);
   if (values.title) ghArgs.push("--title", values.title);
   else ghArgs.push("--fill");
-  const prUrl = execFileSync("gh", ghArgs, { cwd: pre.root, encoding: "utf8" }).trim();
+  const prUrl = ghExec(ghArgs).trim();
   console.log(`PR opened: ${prUrl}`);
   try {
-    execFileSync("orca", ["reference", "add", prUrl, "--worktree", "current"], { cwd: pre.root, stdio: "inherit" });
+    orcaExec(["reference", "add", prUrl, "--worktree", "current"]);
   } catch {
     console.error("Note: could not attach PR via orca reference add.");
   }

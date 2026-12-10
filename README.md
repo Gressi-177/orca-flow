@@ -20,6 +20,68 @@ Audit your local `~/.claude`, `~/.codex`, and Antigravity JSONL logs over the la
 npx orca-flow@latest stats
 ```
 
+## 3-Layer Defense-in-Depth Architecture
+
+`orca-flow` protects your repo at three independent layers — **you do not need GitHub CI configured to benefit from `patch-id`**:
+
+```text
+Layer 1 · Tool Runtime         Layer 2 · Local Git & PR (No CI Needed)       Layer 3 · GitHub Actions CI (1-Command)
+oflow guard install            oflow hook install + oflow pr               oflow init --with-ci
+├─ Blocks cross-worktree edit  ├─ pre-push: oflow gate + secret scan       ├─ Scaffolds .github/workflows/orca-flow.yml
+├─ Blocks .env / private keys  ├─ oflow pr: verifies local patch-id        ├─ Uses fetch-depth: 0 + pull_request edited
+└─ Blocks force-push / --hard  └─ Blocks PR creation if code changed       └─ Verifies seal in advisory or strict mode
+   (returns exit code 2)          (keeps valid seal across clean rebase)      (works for mixed AI + human teams)
+```
+
+## How Rebase-Safe `patch-id` Seals Work (vs Commit SHA)
+
+When you run `git rebase main`, Git changes the commit's **parent** and **committer timestamp**, producing a brand-new **Commit SHA** even when your diff is identical. `orca-flow` instead hashes only the `+/-` code diff from `merge-base(base, HEAD)` via `git patch-id --stable`:
+
+| Scenario | Commit SHA Lock | Loose `approved` Label | `orca-flow` Local (`oflow pr`) | `orca-flow` GitHub CI (`verify-ci`) |
+|---|---|---|---|---|
+| **Clean Rebase onto `main`** (same diff) | ❌ Invalidated (wastes tokens re-reviewing) | ✅ Passes | ✅ Still `current` (0 extra tokens) | ✅ `verified` (`exit 0`) |
+| **1-Line Post-Review Edit** | ✅ Blocked | ❌ **Danger: merges unreviewed code** | ✅ Blocked (`verdict=stale`) | ✅ `patch-id-mismatch` (`exit 3`) |
+| **Rebase Conflict Edit** (diff altered) | ✅ Blocked | ❌ **Danger: merges conflict bugs** | ✅ Blocked (`verdict=stale`) | ✅ `patch-id-mismatch` (`exit 3`) |
+| **Docs-Only PR** (`fast` lane) | ❌ Often slowed down | ✅ Passes | ✅ Skips LLM review; scans secrets | ✅ `fast-lane` (`exit 0`) |
+| **Teammate Manual PR** (`--mode advisory`) | ✅ Blocked if required | ✅ Passes | ✅ Zero friction (`--stealth` compatible) | ✅ `advisory-unsealed` (`exit 0` after secret scan) |
+
+### What If `patch-id` Mismatches? (2-Command Recovery)
+
+If you pushed an extra fix or resolved a conflict after review, `verify-ci` blocks the merge (`exit 3`). Recover cleanly in 2 commands without duplicating PRs:
+
+```sh
+oflow review run   # Re-reviews the updated diff and records the new patch-id
+oflow pr           # Updates the existing open PR's <!-- orca-flow-verdict: ... --> seal in-place
+```
+
+### Scaffolding or Embedding GitHub CI (`--with-ci`)
+
+Shared repos can generate `.github/workflows/orca-flow.yml` automatically via `oflow init --with-ci` (defaults to `--ci-mode advisory`; pass `--ci-mode strict` to require seals on all code PRs). If you integrate into an existing workflow manually, **both `fetch-depth: 0` and `pull_request.types: [..., edited]` are required** so `merge-base` resolves and PR body re-seals re-trigger CI:
+
+```yaml
+name: orca-flow Seal
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-seal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # Required for git merge-base & patch-id
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npx --yes orca-flow@latest gate --force
+      - run: npx --yes orca-flow@latest review verify-ci --mode advisory
+```
+
 ## Why `orca-flow`?
 
 - **Zero-Footprint Team Adoption (`oflow init --stealth` -> `--promote` + `verify-ci --mode advisory`)**: Keep `git status` 100% clean inside `.git/orca-flow/` when your team doesn't use `orca-flow` yet, auto-detect `pnpm`/`bun`/`yarn` & `origin/HEAD`, promote to shared `.orca-flow.json` in 1 command, and adopt CI verification incrementally without blocking teammates' manual PRs.
@@ -51,15 +113,16 @@ oflow hook install
 oflow doctor
 ```
 
-**1B. Shared Team Mode** (or upgrade from stealth later via `oflow init --promote`):
+**1B. Shared Team Mode** (or upgrade from stealth later via `oflow init --promote --with-ci`):
 
 ```sh
 cd your-project
-oflow init --preset auto   # auto-detects pnpm/bun/yarn, worktree repo name & origin/HEAD
+oflow init --preset auto --with-ci   # auto-detects pnpm/bun/yarn, origin/HEAD & writes .github/workflows/orca-flow.yml
 oflow hook install
+oflow doctor                         # confirms [OK] ci-seal with fetch-depth: 0
 ```
 
-In `.github/workflows/ci.yml`, run `npx orca-flow@latest review verify-ci --mode advisory` to allow unsealed manual PRs after secret scanning while strictly enforcing `patch-id` seals on AI PRs (omit `--mode advisory` for 100% strict enforcement).
+`--with-ci` defaults to `--ci-mode advisory` (allows unsealed manual PRs after secret scanning while strictly enforcing `patch-id` seals on AI PRs). Pass `--ci-mode strict` for 100% strict enforcement.
 
 ### Step 2 — Spec & Conflict-Free Ticket Slicing (Lead AI Chat)
 
@@ -76,7 +139,7 @@ oflow worker --ready
 # Inside each worker worktree: check gate, run review, and open PR
 oflow gate --auto-shrink
 oflow review run
-oflow pr   # auto-targets --base <baseBranch> and embeds <!-- orca-flow-verdict: ... -->
+oflow pr   # creates PR or updates open PR seal in-place (auto-targets --base <baseBranch>)
 ```
 
 ### Step 4 — Rebase-Safe CI Seal & Session Telemetry
@@ -103,16 +166,16 @@ oflow stats --days 7
 | `oflow stats [<file.jsonl>\|--dir <dir>\|--days <n>\|--all] [--strict] [--json]` | Auto-discover Claude/Codex/AGY logs (or audit a file/dir) for peak tokens, cache hit % & breaches |
 | `oflow guard <install\|uninstall\|status\|check> [--global] [--json]` | Install/run Claude Code `PreToolUse` hook (anti-worktree-bleed, `.env`/key shield, git safety) |
 | `oflow install [--agents all\|auto\|<list>] [--prune] [--dry-run] [--force]` | Sync 11 skills cleanly across selected agent directories |
-| `oflow init [--agents all\|auto\|<list>] [--lead <agent>] [--preset ...] [--tracker ...] [--stealth\|--promote]` | Auto-detect `pnpm`/`bun`/`yarn`, worktree repo & `origin/HEAD`; scaffold root files or zero-footprint `.git/orca-flow/` (`--stealth` / `--promote`) |
+| `oflow init [--agents all\|auto\|<list>] [--lead <agent>] [--preset ...] [--tracker ...] [--stealth\|--promote] [--with-ci] [--ci-mode advisory\|strict]` | Auto-detect `pnpm`/`bun`/`yarn`, worktree repo & `origin/HEAD`; scaffold root files, `.git/orca-flow/` (`--stealth`/`--promote`), or GitHub CI (`--with-ci`) |
 | `oflow agents [status\|set <agents\|auto\|all>] [--lead ...] [--review-mode ...]` | Inspect host agents, switch 1/2/3-agent topology, and show review routing |
-| `oflow doctor [--strict] [--json] [--offline] [--no-custom]` | Read-only check of Node >= 20.12, latest npm version, git, skill sync, PreToolUse guard, `orca-setup` & `baseBranch` |
+| `oflow doctor [--strict] [--json] [--offline] [--no-custom]` | Read-only check of Node >= 20.12, npm version, git, skill sync, PreToolUse guard, `ci-seal` (`fetch-depth: 0`), `orca-setup` & `baseBranch` |
 | `oflow status [--json]` | Inspect branch state, review verdict, checkpoints, and `.scratch` ticket DAG readiness |
 | `oflow slice --sync-github [--effort <e>] [--dry-run]` | Sync local `.scratch` vertical slices to GitHub Issues with `#N` dependency rewriting |
 | `oflow worker (<ticket>\|#<n>\|--ready) [--mode auto\|standalone\|orca] [--dry-run]` | Dispatch single or conflict-free parallel worktrees (`git worktree` standalone or `orca`) |
 | `oflow gate [--base <ref>] [--force] [--update-baseline] [--auto-shrink]` | Fast-skip docs, SHA-256 cached gate, multi-language 300-line ratchet + auto-shrink |
 | `oflow hook [status\|install\|uninstall\|run]` | Install/run portable non-destructive git `pre-push` hook (`oflow gate` + secret scan) |
 | `oflow review [run\|record\|check\|verify-ci\|checklists] [--mode strict\|advisory] [--dry-run] [--json]` | Trigger checklists, scan diff for secrets, run review, and verify PR seals in CI (`strict` or mixed-team `advisory`) |
-| `oflow pr [--title ...] [--closes <n>] [--dry-run] [--json]` | Classify `fast`/`standard`/`critical` lane, auto-target `--base`, link `Closes #N`, embed `orca-flow-verdict` seal |
+| `oflow pr [--title ...] [--closes <n>] [--update] [--dry-run] [--json]` | Classify `fast`/`standard`/`critical` lane, auto-target `--base`, link `Closes #N`, and embed or update `orca-flow-verdict` seal |
 | `oflow checkpoint <save\|check\|list\|handoff>` | Atomic `O_EXCL`-locked git checkpoints & secret-safe cross-vendor handoffs |
 | `oflow site [--port 4173] [--check]` | Serve the zero-dependency interactive bilingual (`EN` / `VI`) docs & simulator |
 | `oflow upgrade [--check] [--local] [--agents ...] [--dry-run]` | Check for updates on npm and upgrade global CLI + skills (or repo `package.json` lockfile via `--local`) |

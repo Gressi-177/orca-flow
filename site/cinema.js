@@ -31,7 +31,7 @@ function setPhase(idx) {
   if (ctxEl) ctxEl.textContent = phase.ctx;
   if (gateEl) {
     gateEl.textContent = phase.verdict;
-    gateEl.className = `pill ${phase.tone} mono`;
+    gateEl.className = `badge-mono ${phase.tone} mono`;
   }
   if (cmdEl) cmdEl.textContent = phase.cmd;
 }

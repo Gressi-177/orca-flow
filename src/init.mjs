@@ -111,7 +111,40 @@ function writePlannedFiles(baseDir, items, { dryRun, force, labelPrefix = "" }) 
   return results;
 }
 
-function promoteStealthRepo(root, { dryRun = false, force = false } = {}) {
+const VALID_CI_MODES = new Set(["advisory", "strict"]);
+
+export function buildCiWorkflow(ciMode = "advisory") {
+  if (!VALID_CI_MODES.has(ciMode)) {
+    throw new Error(`Invalid CI mode "${ciMode}". Use advisory or strict.`);
+  }
+  const verifyCmd = ciMode === "advisory"
+    ? "npx --yes orca-flow@latest review verify-ci --mode advisory"
+    : "npx --yes orca-flow@latest review verify-ci";
+  return `name: orca-flow Seal
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-seal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npx --yes orca-flow@latest gate --force
+      - run: ${verifyCmd}
+`;
+}
+
+function promoteStealthRepo(root, { dryRun = false, force = false, withCi = false, ciMode = "advisory" } = {}) {
   if (!gitRoot(root)) throw new Error("Cannot promote stealth config outside a git repository.");
   const orcaDir = join(gitCommonDir(root), "orca-flow");
   const stealthCfgPath = join(orcaDir, "config.json");
@@ -128,6 +161,7 @@ function promoteStealthRepo(root, { dryRun = false, force = false } = {}) {
     { path: ".orca-flow.json", content: `${JSON.stringify(config, null, 2)}\n` },
     { path: "AGENTS.md", content: agentsText },
     { path: ".github/pull_request_template.md", content: PR_TEMPLATE },
+    ...(withCi ? [{ path: ".github/workflows/orca-flow.yml", content: buildCiWorkflow(ciMode) }] : []),
     ...collectScratchItems(join(orcaDir, "scratch")),
   ];
   const results = writePlannedFiles(root, planned, { dryRun, force });
@@ -144,13 +178,19 @@ function promoteStealthRepo(root, { dryRun = false, force = false } = {}) {
     rmSync(stealthCfgPath, { force: true });
     rmSync(stealthAgentsPath, { force: true });
   }
-  return { root, preset: config.gate?.preset || "auto", tracker: trackerType, agents: allowed, defaultLead: config.agents?.defaultLead, promoted: true, dryRun, files: results };
+  return { root, preset: config.gate?.preset || "auto", tracker: trackerType, agents: allowed, defaultLead: config.agents?.defaultLead, promoted: true, withCi, ciMode: withCi ? ciMode : null, dryRun, files: results };
 }
 
-export function initRepo({ dir = process.cwd(), preset = "auto", tracker = "scratch", agents = "all", lead, stealth = false, promote = false, dryRun = false, force = false } = {}) {
+export function initRepo({ dir = process.cwd(), preset = "auto", tracker = "scratch", agents = "all", lead, stealth = false, promote = false, withCi = false, ciMode = "advisory", dryRun = false, force = false } = {}) {
   const root = resolve(dir);
+  if (withCi && !VALID_CI_MODES.has(ciMode)) {
+    throw new Error(`Invalid CI mode "${ciMode}". Use advisory or strict.`);
+  }
   if (stealth && promote) throw new Error("Cannot combine --stealth and --promote.");
-  if (promote) return promoteStealthRepo(root, { dryRun, force });
+  if (stealth && withCi) {
+    throw new Error("Cannot combine --stealth and --with-ci (--stealth keeps git status clean; pass --with-ci to shared init or --promote).");
+  }
+  if (promote) return promoteStealthRepo(root, { dryRun, force, withCi, ciMode });
   if (stealth && !gitRoot(root)) throw new Error("--stealth requires running inside a git repository.");
 
   const project = resolveProjectName(root);
@@ -202,6 +242,7 @@ export function initRepo({ dir = process.cwd(), preset = "auto", tracker = "scra
     { path: ".orca-flow.json", content: `${JSON.stringify(config, null, 2)}\n` },
     { path: "AGENTS.md", content: buildAgentsMd(config) },
     { path: ".github/pull_request_template.md", content: PR_TEMPLATE },
+    ...(withCi ? [{ path: ".github/workflows/orca-flow.yml", content: buildCiWorkflow(ciMode) }] : []),
   ];
   if (tracker === "scratch") {
     planned.push(
@@ -219,7 +260,7 @@ export function initRepo({ dir = process.cwd(), preset = "auto", tracker = "scra
   }
   results.push({ path: "CLAUDE.md", status: claudeStatus });
   if (!dryRun && resolvedPreset !== "custom") mkdirSync(join(root, "docs", "adr"), { recursive: true });
-  return { root, preset: resolvedPreset, tracker, agents: allowedWorkers, defaultLead, stealth: false, dryRun, files: results };
+  return { root, preset: resolvedPreset, tracker, agents: allowedWorkers, defaultLead, stealth: false, withCi, ciMode: withCi ? ciMode : null, dryRun, files: results };
 }
 
 export async function runInit(argv) {
@@ -233,10 +274,14 @@ export async function runInit(argv) {
       lead: { type: "string" },
       stealth: { type: "boolean", default: false },
       promote: { type: "boolean", default: false },
+      "with-ci": { type: "boolean", default: false },
+      "ci-mode": { type: "string" },
       "dry-run": { type: "boolean", default: false },
       force: { type: "boolean", default: false },
     },
   });
+  const withCi = values["with-ci"] || Boolean(values["ci-mode"]);
+  const ciMode = values["ci-mode"] || "advisory";
   const res = initRepo({
     dir: values.dir ? resolve(values.dir) : process.cwd(),
     preset: values.preset,
@@ -245,11 +290,14 @@ export async function runInit(argv) {
     lead: values.lead,
     stealth: values.stealth,
     promote: values.promote,
+    withCi,
+    ciMode,
     dryRun: values["dry-run"],
     force: values.force,
   });
   const modeTag = res.promoted ? ", promoted" : (res.stealth ? ", stealth" : "");
-  console.log(`oflow init (${res.preset}, tracker=${res.tracker}, agents=${res.agents.join(",")}${modeTag}${res.dryRun ? ", dry-run" : ""}) -> ${res.root}`);
+  const ciTag = res.withCi ? `, ci=${res.ciMode}` : "";
+  console.log(`oflow init (${res.preset}, tracker=${res.tracker}, agents=${res.agents.join(",")}${modeTag}${ciTag}${res.dryRun ? ", dry-run" : ""}) -> ${res.root}`);
   for (const f of res.files) console.log(`  ${f.status.padEnd(12)} ${f.path}`);
   return 0;
 }

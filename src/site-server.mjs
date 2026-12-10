@@ -44,7 +44,7 @@ export async function runSite(argv) {
   });
   const siteDir = join(KIT_ROOT, "site");
   if (values.check) {
-    for (const f of ["index.html", "styles.css", "favicon.svg", "i18n.js", "data.js", "motion.js", "cinema.js", "playbook.js", "app.js"]) {
+    for (const f of ["index.html", "styles.css", "favicon.svg", "i18n.js", "data.js", "motion.js", "cinema.js", "seal-lab.js", "playbook.js", "app.js"]) {
       if (!existsSync(join(siteDir, f))) throw new Error(`Missing landing asset: site/${f}`);
     }
     console.log("site assets ok");

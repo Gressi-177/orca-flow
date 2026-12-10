@@ -1,7 +1,7 @@
 export const CLI_MODES = {
   audit: "npx orca-flow@latest stats",
   stealth: "npx orca-flow@latest init --stealth && npx orca-flow@latest hook install",
-  guard: "npx orca-flow@latest init --preset auto && npx orca-flow@latest guard install",
+  guard: "npx orca-flow@latest init --preset auto --with-ci && npx orca-flow@latest guard install",
   global: "npm i -g orca-flow && oflow install --agents auto && oflow guard install --global"
 };
 
@@ -75,7 +75,7 @@ export const CINEMA_PHASES = [
 export const ADE_WORKTREES = [
   {
     id: "stats",
-    branch: "01 · oflow stats",
+    branch: "01 · stats",
     status: "0-SETUP",
     tone: "green",
     model: "SLSA v1 Provenance · npm",
@@ -95,7 +95,7 @@ export const ADE_WORKTREES = [
   },
   {
     id: "guard",
-    branch: "02 · oflow guard",
+    branch: "02 · guard",
     status: "EXIT 2 BLOCK",
     tone: "rose",
     model: "PreToolUse Hook · Claude",
@@ -115,7 +115,7 @@ export const ADE_WORKTREES = [
   },
   {
     id: "seal",
-    branch: "03 · patch-id seal",
+    branch: "03 · patch-id",
     status: "CI VERIFIED",
     tone: "cyan",
     model: "git patch-id --stable",
@@ -136,7 +136,7 @@ export const ADE_WORKTREES = [
   },
   {
     id: "wave",
-    branch: "04 · standalone wave",
+    branch: "04 · worktrees",
     status: "ISOLATED",
     tone: "amber",
     model: "git worktree add · Auto",
@@ -155,9 +155,9 @@ export const ADE_WORKTREES = [
   },
   {
     id: "stealth",
-    branch: "05 · stealth + team ci",
+    branch: "05 · stealth + CI",
     status: "0 GIT DIRT",
-    tone: "violet",
+    tone: "cyan",
     model: ".git/orca-flow · Advisory CI",
     patchId: "git status: clean",
     ctx: "28k / 150k",
@@ -169,8 +169,8 @@ export const ADE_WORKTREES = [
       ["info", "[OK] lockfile=pnpm baseBranch=origin/dev AGENTS.md (38 lines <= 60, stealth)"],
       ["cmd", "$ oflow review verify-ci --mode advisory"],
       ["ok", "✓ teammate human PR (no seal): secret-scan CLEAN -> advisory-unsealed PASS"],
-      ["warn", "✓ AI PR with modified code after review: patch-id mismatch -> BLOCKED (exit 4)"],
-      ["cmd", "$ oflow init --promote   # 1-command upgrade when whole team adopts"]
+      ["warn", "✓ AI PR with modified code after review: patch-id mismatch -> BLOCKED (exit 3)"],
+      ["cmd", "$ oflow init --promote --with-ci   # 1-command upgrade + GitHub CI"]
     ]
   }
 ];
@@ -237,6 +237,7 @@ export const CATALOG = [
   { type: "cli", surface: "cli", id: "oflow install", budget: "TERMINAL", cmd: "npx orca-flow@latest install --agents auto", en: "Install 11 surgical skills cleanly to Claude, Codex & AGY", vi: "Cài 11 skill gọn nhẹ sang Claude, Codex & AGY (có --dry-run)" },
   { type: "cli", surface: "cli", id: "oflow init", budget: "TERMINAL", cmd: "oflow init --preset auto", en: "Auto-detect pnpm/bun/yarn & origin/HEAD; scaffold config + AGENTS.md", vi: "Tự nhận pnpm/bun/yarn & origin/HEAD; tạo .orca-flow.json + AGENTS.md" },
   { type: "cli", surface: "cli", id: "oflow init --stealth", budget: "TERMINAL", cmd: "oflow init --stealth", en: "Zero-footprint setup inside .git/orca-flow/ (promote later via --promote)", vi: "Cài ẩn hoàn toàn trong .git/orca-flow/ (nâng cấp lên team bằng --promote)" },
+  { type: "cli", surface: "cli", id: "oflow init --with-ci", budget: "TERMINAL", cmd: "oflow init --preset auto --with-ci", en: "Scaffold .github/workflows/orca-flow.yml (fetch-depth: 0 + advisory/strict CI seal)", vi: "Tự sinh .github/workflows/orca-flow.yml (fetch-depth: 0 + kiểm tra seal trên CI)" },
   { type: "cli", surface: "cli", id: "oflow agents", budget: "TERMINAL", cmd: "oflow agents set claude,codex", en: "Switch 1, 2, or 3 active agents (solo / duo / tri) & review routing", vi: "Bật 1, 2 hoặc 3 AI (solo / duo / tri) & luồng review tương ứng" },
   { type: "cli", surface: "cli", id: "oflow doctor", budget: "TERMINAL", cmd: "oflow doctor", en: "Diagnose Node >= 20.12, npm version, git, skills, guard, stealth & orca-setup", vi: "Kiểm tra Node >= 20.12, bản mới trên npm, git, skills, guard & orca-setup" },
   { type: "cli", surface: "cli", id: "oflow upgrade", budget: "TERMINAL", cmd: "oflow upgrade", en: "Update global CLI + skills to latest release (or --local repo lockfile)", vi: "Cập nhật CLI + 11 skill lên bản mới nhất (hoặc dùng --local cho repo)" },

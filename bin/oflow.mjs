@@ -23,7 +23,7 @@ Usage:
   oflow stats [<file.jsonl>|--dir <dir>|--days <n>|--all] [--compare] [--strict] [--json]
   oflow guard <install|uninstall|status|check> [--global] [--json]  Claude Code PreToolUse boundary lock
   oflow install [--agents all|auto|<list>] [--prune] [--dry-run] [--force] [--home <dir>]
-  oflow init [--agents all|auto|<list>] [--lead <agent>] [--preset auto|node-ts|python|go|rust|mobile|custom] [--tracker scratch|github|linear|jira] [--stealth|--promote]
+  oflow init [--agents all|auto|<list>] [--lead <agent>] [--preset auto|node-ts|python|go|rust|mobile|custom] [--tracker scratch|github|linear|jira] [--stealth|--promote] [--with-ci] [--ci-mode advisory|strict]
   oflow agents [status|set <agents|auto|all>] [--lead <agent>] [--review-mode auto|cross-vendor|independent]
   oflow doctor [--strict] [--json] [--offline] [--no-custom] [--home <dir>]
   oflow status [--json]
@@ -32,7 +32,7 @@ Usage:
   oflow gate [--base <ref>] [--force] [--update-baseline] [--auto-shrink] Cached lint, line-ratchet & changed checks
   oflow hook [status|install|uninstall|run]            Install/run non-destructive pre-push gate + secret scan
   oflow review [run|record|check|verify-ci|checklists] [--mode strict|advisory] [--dry-run] [--json] Cross-vendor or CI verdict seal
-  oflow pr [--title <t>] [--closes <n>] [--dry-run] [--json] 3-lane preflight, secret scan + seal + gh pr
+  oflow pr [--title <t>] [--closes <n>] [--update] [--dry-run] [--json] 3-lane preflight, secret scan + seal + create/update PR
   oflow checkpoint <save|check|list|handoff> [slug]    Atomic O_EXCL checkpoints & cross-vendor handoff
   oflow site [--port 4173] [--check]                   Serve bilingual EN/VI landing page
   oflow upgrade [--check] [--local] [--agents ...] [--dry-run] Update CLI & skills (or repo lockfile)

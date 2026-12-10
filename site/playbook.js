@@ -12,9 +12,9 @@ export const PLAYBOOK_RECIPES = [
       },
       {
         numEn: "STEP 1", numVi: "BƯỚC 1", surf: "cli", badgeEn: "$ REPO INIT (STEALTH OR TEAM)", badgeVi: "$ GẮN REPO (TÀNG HÌNH / TEAM)", copyable: true,
-        cmd: "cd your-app && oflow init --stealth && oflow hook install && oflow doctor",
-        enOut: "Zero git dirt in .git/orca-flow/ (auto pnpm/bun/yarn + origin/HEAD). Use oflow init --promote for team repos.",
-        viOut: "Sạch git status trong .git/orca-flow/ (tự nhận pnpm & origin/HEAD). Gõ --promote khi dùng chung cả team."
+        cmd: "cd your-app && oflow init --preset auto --with-ci && oflow hook install && oflow doctor",
+        enOut: "Scaffolds config + .github/workflows/orca-flow.yml (fetch-depth: 0). Use --stealth instead for 0 git dirt.",
+        viOut: "Tạo config + .github/workflows/orca-flow.yml (fetch-depth: 0). Hoặc dùng --stealth để giữ git status sạch."
       },
       {
         numEn: "STEP 2", numVi: "BƯỚC 2", surf: "slash", badgeEn: "/ LEAD AI CHAT · SPEC & SLICE", badgeVi: "/ CHAT LEAD AI · SPEC & SLICE", copyable: true,
@@ -25,8 +25,8 @@ export const PLAYBOOK_RECIPES = [
       {
         numEn: "STEP 3", numVi: "BƯỚC 3", surf: "cli", badgeEn: "$ PARALLEL WAVE, GATE & PR", badgeVi: "$ CHẠY WAVE, GATE & MỞ PR", copyable: true,
         cmd: "oflow worker --ready && oflow gate --auto-shrink && oflow review run && oflow pr",
-        enOut: "Launches isolated worktrees, checks 300-line ratchet, seals Patch-ID, and targets --base branch automatically.",
-        viOut: "Mở worktree cô lập, kiểm tra 300 dòng, đóng dấu Patch-ID và mở PR đúng nhánh base."
+        enOut: "Launches isolated worktrees, checks 300-line ratchet, seals Patch-ID, and creates or updates the open PR seal in-place.",
+        viOut: "Mở worktree cô lập, kiểm tra 300 dòng, khóa Patch-ID và tự tạo mới hoặc cập nhật tem trên PR đang mở."
       },
       {
         numEn: "STEP 4", numVi: "BƯỚC 4", surf: "cli", badgeEn: "$ CI SEAL & SESSION STATS", badgeVi: "$ CI SEAL & THỐNG KÊ", copyable: true,
@@ -49,9 +49,9 @@ export const PLAYBOOK_RECIPES = [
       },
       {
         surf: "cli", badgeEn: "$ GRADUATE TO TEAM CONFIG", badgeVi: "$ NÂNG CẤP LÊN REPO CHUNG", copyable: true,
-        cmd: "oflow init --promote",
-        enOut: "Moves .git/orca-flow/ config to root .orca-flow.json + AGENTS.md in 1 command when teammates opt in.",
-        viOut: "Chuyển cấu hình từ .git/orca-flow/ ra .orca-flow.json + AGENTS.md ở gốc repo chỉ bằng 1 lệnh."
+        cmd: "oflow init --promote --with-ci",
+        enOut: "Moves .git/orca-flow/ config to root .orca-flow.json + AGENTS.md and scaffolds .github/workflows/orca-flow.yml in 1 command.",
+        viOut: "Đưa cấu hình từ .git/orca-flow/ ra gốc repo và sinh sẵn .github/workflows/orca-flow.yml chỉ bằng 1 lệnh."
       },
       {
         surf: "cli", badgeEn: "$ MIXED-TEAM GITHUB ACTIONS", badgeVi: "$ GITHUB CI CHO TEAM HỖN HỢP", copyable: true,
@@ -132,7 +132,7 @@ function renderRecipe() {
     PLAYBOOK_RECIPES.forEach((r) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = `tab-btn ${r.id === activeId ? "active" : ""}`;
+      b.className = `tab-chip mono ${r.id === activeId ? "active" : ""}`;
       b.textContent = curLang === "vi" ? r.viTab : r.enTab;
       b.onclick = () => selectPlaybookStep(r.id);
       tabsBox.appendChild(b);
@@ -142,7 +142,7 @@ function renderRecipe() {
   const body = document.querySelector("#pbSteps");
   if (!body) return;
   body.replaceChildren();
-  const toneMap = { cli: "cyan", slash: "violet", auto: "green" };
+  const toneMap = { cli: "tag", slash: "tag", auto: "tag" };
 
   recipe.steps.forEach((st, idx) => {
     const row = document.createElement("div");
@@ -154,7 +154,7 @@ function renderRecipe() {
     num.className = "mono pb-idx";
     num.textContent = (curLang === "vi" ? st.numVi : st.numEn) || st.num || `0${idx + 1}`;
     const pill = document.createElement("span");
-    pill.className = `pill ${toneMap[st.surf] || "cyan"} mono`;
+    pill.className = "ver-tag mono";
     pill.textContent = curLang === "vi" ? st.badgeVi : st.badgeEn;
     top.append(num, pill);
 
@@ -168,7 +168,7 @@ function renderRecipe() {
     if (st.copyable) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "copy-mini mono";
+      btn.className = "ctrl-box mono";
       btn.textContent = curLang === "vi" ? "Chép" : "Copy";
       btn.onclick = () => onCopy(st.cmd);
       cmdWrap.appendChild(btn);

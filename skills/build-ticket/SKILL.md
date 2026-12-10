@@ -26,4 +26,4 @@ Execute exactly one ticket inside an isolated Orca worktree under the `< 150,000
    - Check triggered checklists: `oflow review checklists`.
    - Run review: `oflow review run --author <your-agent>` (automatically picks a cross-vendor peer in 2–3 agent repos, or fresh-context independent review in 1-agent repos; or record a peer verdict with `oflow review record --by agent:<reviewer>`).
    - Fix P0/P1 findings (at most 1 re-review round); record P2s in the PR description. Never edit code after `oflow review check` passes without re-verifying.
-7. **Open PR & Report**: Run `oflow pr` (which runs secret scan, verifies `patch-id`, pushes, opens PR, and links it via `orca reference add`), then call `orca orchestration worker_done --outcome succeeded` and stop.
+7. **Open or Re-Seal PR & Report**: Run `oflow pr` (which runs secret scan, verifies `patch-id`, pushes, opens the PR or updates an existing open PR's `orca-flow-verdict` seal in-place after re-review, and links it via `orca reference add`), then call `orca orchestration worker_done --outcome succeeded` and stop.

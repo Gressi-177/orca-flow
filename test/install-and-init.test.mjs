@@ -205,3 +205,43 @@ test("initRepo --stealth and --promote handle linked worktrees, pnpm, origin/HEA
     rmSync(base, { recursive: true, force: true });
   }
 });
+
+test("initRepo --with-ci scaffolds advisory/strict workflows, supports --promote --with-ci, and rejects --stealth --with-ci", () => {
+  const base = mkdtempSync(join(tmpdir(), "oflow-with-ci-"));
+  const gitExec = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  try {
+    const repoAdv = join(base, "adv");
+    mkdirSync(repoAdv, { recursive: true });
+    const advRes = initRepo({ dir: repoAdv, preset: "custom", withCi: true });
+    assert.equal(advRes.withCi, true);
+    assert.equal(advRes.ciMode, "advisory");
+    const advWf = readFileSync(join(repoAdv, ".github", "workflows", "orca-flow.yml"), "utf8");
+    assert.match(advWf, /fetch-depth:\s*0/);
+    assert.match(advWf, /edited/);
+    assert.match(advWf, /review verify-ci --mode advisory/);
+
+    const repoStrict = join(base, "strict");
+    mkdirSync(repoStrict, { recursive: true });
+    initRepo({ dir: repoStrict, preset: "custom", withCi: true, ciMode: "strict" });
+    const strictWf = readFileSync(join(repoStrict, ".github", "workflows", "orca-flow.yml"), "utf8");
+    assert.match(strictWf, /review verify-ci\b/);
+    assert.doesNotMatch(strictWf, /--mode advisory/);
+
+    const repoStealth = join(base, "stealth-ci");
+    mkdirSync(repoStealth, { recursive: true });
+    gitExec(repoStealth, "init", "-b", "main");
+    gitExec(repoStealth, "config", "user.email", "test@example.com");
+    gitExec(repoStealth, "config", "user.name", "Test");
+    writeFileSync(join(repoStealth, "README.md"), "# Demo\n");
+    gitExec(repoStealth, "add", ".");
+    gitExec(repoStealth, "commit", "-m", "init");
+
+    assert.throws(() => initRepo({ dir: repoStealth, stealth: true, withCi: true }), /Cannot combine --stealth and --with-ci/);
+    initRepo({ dir: repoStealth, preset: "custom", stealth: true });
+    const promoted = initRepo({ dir: repoStealth, promote: true, withCi: true, ciMode: "strict" });
+    assert.equal(promoted.withCi, true);
+    assert.equal(existsSync(join(repoStealth, ".github", "workflows", "orca-flow.yml")), true);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
