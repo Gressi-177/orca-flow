@@ -128,7 +128,9 @@ export function installClaudeGuard({ cwd = process.cwd(), home = os.homedir(), g
   mkdirSync(dirname(settingsPath), { recursive: true });
   const settings = readSettings(settingsPath);
   const fallbackBin = resolve(kitRoot, "bin", "oflow.mjs").replace(/'/g, `'\\''`);
-  const command = `command -v oflow >/dev/null 2>&1 && oflow guard check || node '${fallbackBin}' guard check`;
+  const command = global
+    ? `command -v oflow >/dev/null 2>&1 && oflow guard check || node '${fallbackBin}' guard check`
+    : `command -v oflow >/dev/null 2>&1 && oflow guard check || ([ -x ./node_modules/.bin/oflow ] && ./node_modules/.bin/oflow guard check || exit 0)`;
   const entry = {
     matcher: GUARD_MATCHER,
     hooks: [{ type: "command", command, timeout: 10 }],

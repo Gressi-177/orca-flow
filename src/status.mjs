@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, isAbsolute, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { KIT_VERSION, loadConfig } from "./config.mjs";
 import { capturePosition, git, gitCommonDir } from "./git.mjs";
@@ -39,7 +39,8 @@ function resolveBlockerTicket(token, tickets) {
 export function scanEfforts(root, trackerConfig = { type: "scratch", dir: ".scratch" }) {
   if (trackerConfig.type !== "scratch") return [];
   const dirRel = trackerConfig.dir || ".scratch";
-  const trackerDir = join(root, dirRel);
+  const isAbs = isAbsolute(dirRel);
+  const trackerDir = resolve(root, dirRel);
   if (!existsSync(trackerDir)) return [];
 
   const efforts = [];
@@ -55,10 +56,13 @@ export function scanEfforts(root, trackerConfig = { type: "scratch", dir: ".scra
       const text = readFileSync(join(issuesDir, fileName), "utf8");
       const m = fileName.match(/^(\d+)-/);
       const status = extractField(text, "Status") || "open";
+      const filePath = isAbs
+        ? join(trackerDir, entry.name, "issues", fileName)
+        : `${dirRel}/${entry.name}/issues/${fileName}`;
       return {
         id: m ? m[1] : basename(fileName, ".md"),
         fileName,
-        file: `${dirRel}/${entry.name}/issues/${fileName}`.replace(/\\/g, "/"),
+        file: filePath.replace(/\\/g, "/"),
         status,
         done: /^(done|merged|resolved)\b/i.test(status),
         active: /^(in[-_ ]?progress|running|active|review|in[-_ ]?review)\b/i.test(status),
@@ -168,7 +172,7 @@ function readCheckpointsSafe(root) {
  * Collect read-only repository status, verdict, checkpoints, and effort ticket DAGs.
  */
 export function collectStatus(cwd = process.cwd()) {
-  const { root, exists, config } = loadConfig(cwd);
+  const { root, exists, stealth, config } = loadConfig(cwd);
   let position;
   try {
     position = capturePosition(root);
@@ -191,6 +195,7 @@ export function collectStatus(cwd = process.cwd()) {
     version: KIT_VERSION,
     project: config.project,
     configExists: exists,
+    stealth,
     topology: config.agents.topology,
     allowedWorkers: config.agents.allowedWorkers,
     defaultLead: config.agents.defaultLead,
@@ -208,7 +213,7 @@ export async function runStatus(argv = [], { cwd = process.cwd() } = {}) {
     console.log(JSON.stringify(res, null, 2));
   } else {
     const dirty = res.position.dirty.changed.length + res.position.dirty.untracked.length;
-    console.log(`${res.project} (orca-flow v${res.version})`);
+    console.log(`${res.project} (orca-flow v${res.version}${res.stealth ? ", stealth" : ""})`);
     console.log(`Branch: ${res.position.branch} (${dirty === 0 ? "clean" : `${dirty} dirty`}) | Verdict: ${res.verdict.state}${res.verdict.stored?.by ? ` (${res.verdict.stored.by})` : ""}`);
     console.log(`Agents: ${res.topology} [${res.allowedWorkers.join(", ")}] (lead: ${res.defaultLead}) | Checkpoints: ${res.checkpoints.length}`);
     if (!res.efforts.length) {

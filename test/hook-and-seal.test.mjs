@@ -4,6 +4,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { claudeGuardStatus, installClaudeGuard } from "../src/guard.mjs";
 import { hookStatus, installHook, runPrePushHook, uninstallHook } from "../src/hook.mjs";
 import { recordVerdict, runReview } from "../src/review.mjs";
 import { appendVerdictSeal, parseVerdictSeal, verifyCiVerdict } from "../src/seal.mjs";
@@ -127,6 +128,31 @@ test("seal and oflow review verify-ci survive clean rebase, reject post-review e
     git(repo, "add", ".");
     git(repo, "commit", "-m", "docs: guide");
     assert.equal(verifyCiVerdict({ cwd: repo, body: "", base: "main" }).state, "fast-lane");
+
+    // Advisory mode allows unsealed human PRs, still enforces patch-id on sealed PRs & blocks secrets
+    git(repo, "checkout", "-b", "feat/advisory", "main");
+    mkdirSync(join(repo, "src"), { recursive: true });
+    writeFileSync(join(repo, "src", "human.js"), "export const h = 1;\n");
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "feat: human pr");
+    const advUnsealed = verifyCiVerdict({ cwd: repo, body: "", base: "main", mode: "advisory" });
+    assert.equal(advUnsealed.state, "advisory-unsealed");
+    assert.equal(advUnsealed.exitCode, 0);
+    assert.equal(await runReview(["verify-ci", "--mode", "advisory", "--body", "", "--base", "main"], { cwd: repo }), 0);
+
+    const badBody = appendVerdictSeal("PR", { lane: "standard", base: "main", patchId: "a".repeat(40), by: "agent:codex" });
+    assert.equal(verifyCiVerdict({ cwd: repo, body: badBody, base: "main", mode: "advisory" }).state, "patch-id-mismatch");
+
+    writeFileSync(join(repo, "src", "leak.js"), `export const k = "AKIA${"IOSFODNN7EXAMPLE"}";\n`);
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "feat: leak");
+    assert.equal(verifyCiVerdict({ cwd: repo, body: "", base: "main", mode: "advisory" }).exitCode, 4);
+
+    // Project-scoped Claude guard contains no hardcoded machine paths
+    installClaudeGuard({ cwd: repo, global: false });
+    assert.equal(claudeGuardStatus({ cwd: repo, global: false }).installed, true);
+    const guardCmd = JSON.parse(readFileSync(join(repo, ".claude", "settings.json"), "utf8")).hooks.PreToolUse[0].hooks[0].command;
+    assert.doesNotMatch(guardCmd, /\/Users\/|\/tmp\/|\/private\//);
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }

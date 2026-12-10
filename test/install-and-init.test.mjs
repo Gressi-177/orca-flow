@@ -1,11 +1,15 @@
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { detectInstalledAgents, parseAgentList, runAgents } from "../src/agents.mjs";
+import { loadConfig } from "../src/config.mjs";
 import { initRepo } from "../src/init.mjs";
 import { installKit } from "../src/install.mjs";
+import { collectStatus } from "../src/status.mjs";
+import { buildWorkerPlan } from "../src/worker.mjs";
 
 test("installKit links all 11 skills across universal, claude, and gemini targets without clobbering foreign skills", () => {
   const home = mkdtempSync(join(tmpdir(), "oflow-install-"));
@@ -136,5 +140,68 @@ test("initRepo, parseAgentList('auto'), and runAgents support 1/2/3 agent roster
     rmSync(repoAgy, { recursive: true, force: true });
     rmSync(repoDuo, { recursive: true, force: true });
     rmSync(fakeHome, { recursive: true, force: true });
+  }
+});
+
+test("initRepo --stealth and --promote handle linked worktrees, pnpm, origin/HEAD, and scratch tickets cleanly", () => {
+  const base = mkdtempSync(join(tmpdir(), "oflow-stealth-"));
+  const gitExec = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  try {
+    const bareRemote = join(base, "origin.git");
+    const repo = join(base, "demo-team");
+    const wt = join(base, "wt-leaf");
+    gitExec(base, "init", "--bare", bareRemote);
+    gitExec(base, "init", "-b", "main", repo);
+    gitExec(repo, "config", "user.email", "test@example.com");
+    gitExec(repo, "config", "user.name", "Test");
+    writeFileSync(join(repo, "package.json"), JSON.stringify({
+      name: "demo-team",
+      scripts: { build: "next build", lint: "eslint", verify: "node verify.mjs" },
+    }));
+    writeFileSync(join(repo, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
+    gitExec(repo, "add", ".");
+    gitExec(repo, "commit", "-m", "init");
+    gitExec(repo, "remote", "add", "origin", bareRemote);
+    gitExec(repo, "push", "-u", "origin", "main");
+    gitExec(repo, "checkout", "-b", "dev");
+    gitExec(repo, "push", "-u", "origin", "dev");
+    gitExec(bareRemote, "symbolic-ref", "HEAD", "refs/heads/dev");
+    gitExec(repo, "remote", "set-head", "origin", "dev");
+    gitExec(repo, "worktree", "add", "-b", "feat/ui", wt, "origin/dev");
+
+    const stealthRes = initRepo({ dir: wt, agents: "claude,codex", stealth: true });
+    assert.equal(stealthRes.stealth, true);
+    assert.equal(gitExec(wt, "status", "--short").trim(), "");
+
+    const loaded = loadConfig(wt);
+    assert.equal(loaded.stealth, true);
+    assert.equal(loaded.config.project, "demo-team");
+    assert.equal(loaded.config.orcaRepo, "name:demo-team");
+    assert.equal(loaded.config.baseBranch, "origin/dev");
+    assert.equal(loaded.config.commands.bootstrap, "pnpm install --frozen-lockfile");
+    assert.equal(loaded.config.commands.fullCheck, "pnpm run build");
+    assert.equal(loaded.config.commands.verify, "pnpm run verify");
+    assert.deepEqual(loaded.config.gate.commands, ["pnpm run lint"]);
+
+    const issuesDir = join(loaded.config.tracker.dir, "01-ui", "issues");
+    mkdirSync(issuesDir, { recursive: true });
+    const ticketFile = join(issuesDir, "01-history.md");
+    writeFileSync(ticketFile, "# History\nAgent: codex\nTouches: src/app/history/**\nBlocked by: none\nStatus: open\n");
+
+    const status = collectStatus(wt);
+    assert.equal(status.stealth, true);
+    assert.equal(status.efforts.length, 1);
+    assert.equal(status.efforts[0].counts.ready, 1);
+    const plan = buildWorkerPlan(ticketFile, { cwd: wt });
+    assert.equal(plan.name, "01-ui-01");
+    assert.equal(plan.verifyPort, 8801);
+
+    const promoted = initRepo({ dir: wt, promote: true });
+    assert.equal(promoted.promoted, true);
+    assert.equal(existsSync(join(wt, ".orca-flow.json")), true);
+    assert.equal(existsSync(join(wt, ".scratch", "01-ui", "issues", "01-history.md")), true);
+    assert.equal(loadConfig(wt).stealth, false);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
   }
 });

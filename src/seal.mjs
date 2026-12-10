@@ -82,7 +82,10 @@ function resolveCiBase(root, explicitBase, eventBaseRef, sealBase, configBase) {
 /**
  * Verify a PR's verdict seal against the live merge-base diff, secret scanner, and patch-id.
  */
-export function verifyCiVerdict({ cwd = process.cwd(), body, bodyFile, eventPath, base, head, allowSkip = false } = {}) {
+export function verifyCiVerdict({ cwd = process.cwd(), body, bodyFile, eventPath, base, head, allowSkip = false, mode = "strict" } = {}) {
+  if (!["strict", "advisory"].includes(mode)) {
+    throw new Error(`Invalid verify-ci mode "${mode}". Use strict or advisory.`);
+  }
   const { root, config } = loadConfig(cwd);
   let prBody = body !== undefined ? String(body) : undefined;
   let eventBaseRef = null;
@@ -147,6 +150,16 @@ export function verifyCiVerdict({ cwd = process.cwd(), body, bodyFile, eventPath
     return { ok: true, exitCode: 0, state: "fast-lane", lane, base: baseRef };
   }
   if (!seal) {
+    if (mode === "advisory") {
+      return {
+        ok: true,
+        exitCode: 0,
+        state: "advisory-unsealed",
+        lane,
+        base: baseRef,
+        detail: "no orca-flow-verdict seal (allowed in advisory mode)",
+      };
+    }
     return {
       ok: false,
       exitCode: 3,

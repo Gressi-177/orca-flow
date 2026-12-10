@@ -6,9 +6,10 @@ import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { detectInstalledAgents } from "./agents.mjs";
 import { KIT_ROOT, KIT_VERSION, loadConfig } from "./config.mjs";
-import { gitRoot, resolveCommit } from "./git.mjs";
+import { gitCommonDir, gitRoot, resolveCommit } from "./git.mjs";
 import { claudeGuardStatus } from "./guard.mjs";
 import { discoverKitSkills } from "./install.mjs";
+import { hasOrcaCli } from "./worktree-runner.mjs";
 
 function hashSkillDir(dir) {
   const hash = createHash("sha256");
@@ -91,7 +92,7 @@ export function diagnoseEnvironment({
       : { id: "git", status: "warn", detail: "not inside a git repository" },
   );
 
-  const { config } = loadConfig(cwd);
+  const { config, stealth } = loadConfig(cwd);
   const allowed = config.agents.allowedWorkers;
   checks.push(checkSkillsSync(home, allowed));
 
@@ -122,22 +123,24 @@ export function diagnoseEnvironment({
       checks.push({ id: "base-branch", status: "warn", detail: "repository has no commits yet" });
     }
 
-    const agentsMd = join(root, "AGENTS.md");
+    const agentsMd = stealth ? join(gitCommonDir(root), "orca-flow", "AGENTS.md") : join(root, "AGENTS.md");
     if (!existsSync(agentsMd)) {
       checks.push({ id: "agents-md", status: "warn", detail: 'AGENTS.md not found; run "oflow init"' });
     } else {
       const lines = readFileSync(agentsMd, "utf8").trimEnd().split(/\r?\n/).length;
       checks.push(
         lines <= 60
-          ? { id: "agents-md", status: "ok", detail: `AGENTS.md (${lines} lines <= 60)` }
+          ? { id: "agents-md", status: "ok", detail: `AGENTS.md (${lines} lines <= 60${stealth ? ", stealth" : ""})` }
           : { id: "agents-md", status: "warn", detail: `AGENTS.md has ${lines} lines (> 60 limit)` },
       );
       if (allowed.includes("claude")) {
-        checks.push(
-          existsSync(join(root, "CLAUDE.md"))
-            ? { id: "claude-md", status: "ok", detail: "CLAUDE.md present" }
-            : { id: "claude-md", status: "warn", detail: "missing CLAUDE.md symlink" },
-        );
+        if (!stealth) {
+          checks.push(
+            existsSync(join(root, "CLAUDE.md"))
+              ? { id: "claude-md", status: "ok", detail: "CLAUDE.md present" }
+              : { id: "claude-md", status: "warn", detail: "missing CLAUDE.md symlink" },
+          );
+        }
         const projGuard = claudeGuardStatus({ cwd: root, home, global: false });
         const globGuard = claudeGuardStatus({ cwd: root, home, global: true });
         const guardActive = projGuard.installed || globGuard.installed;
@@ -148,6 +151,23 @@ export function diagnoseEnvironment({
             ? `PreToolUse guard active (${projGuard.installed ? "project" : "global"})`
             : 'optional PreToolUse guard off (run "oflow guard install")',
         });
+      }
+    }
+
+    if (runCustomDoctor && hasOrcaCli(pathEnv) && process.env.OFLOW_IN_DOCTOR !== "1" && config.commands?.bootstrap && config.commands.bootstrap !== "true") {
+      try {
+        const rawRepos = execFileSync("orca", ["repo", "list", "--json"], { cwd: root, encoding: "utf8", timeout: 2000, stdio: ["ignore", "pipe", "pipe"] });
+        const hit = JSON.parse(rawRepos)?.result?.repos?.find((r) => r.displayName === config.project || `name:${r.displayName}` === config.orcaRepo);
+        if (hit) {
+          const setup = hit.hookSettings?.scripts?.setup?.trim();
+          checks.push(
+            setup
+              ? { id: "orca-setup", status: "ok", detail: `Orca setup script="${setup}"` }
+              : { id: "orca-setup", status: "warn", detail: `Orca repo setup script empty; set "${config.commands.bootstrap}" in Orca Repo Settings` },
+          );
+        }
+      } catch {
+        // Orca app not running or unreachable; skip non-critical Orca setup check.
       }
     }
 

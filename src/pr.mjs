@@ -63,6 +63,8 @@ export async function runPr(argv, { cwd = process.cwd() } = {}) {
   }
 
   const branch = pre.position.branch;
+  const targetBase = pre.baseRef.replace(/^origin\//, "");
+  const baseFlag = targetBase && targetBase !== "HEAD" ? ` --base ${targetBase}` : "";
   const criticalLine = pre.criticalHits.length ? `yes (${pre.criticalHits.join(", ")})` : "no";
   const verdictLine = pre.lane === "fast"
     ? "fast-lane (docs only)"
@@ -100,13 +102,14 @@ export async function runPr(argv, { cwd = process.cwd() } = {}) {
     const byTag = pre.verdict.stored?.by ? ` by=${pre.verdict.stored.by}` : "";
     console.log(`preflight=ok lane=${pre.lane} branch=${branch} critical=${criticalLine} verdict=${pre.verdict.state}${byTag}`);
     console.log(`git push -u origin ${branch}`);
-    console.log(`gh pr create --fill${values.title ? ` --title "${values.title}"` : ""}`);
+    console.log(`gh pr create${baseFlag} --fill${values.title ? ` --title "${values.title}"` : ""}`);
     console.log(`orca reference add <pr-url> --worktree current`);
     return 0;
   }
 
   execFileSync("git", ["push", "-u", "origin", branch], { cwd: pre.root, stdio: "inherit" });
   const ghArgs = ["pr", "create", "--body", body];
+  if (targetBase && targetBase !== "HEAD") ghArgs.push("--base", targetBase);
   if (values.title) ghArgs.push("--title", values.title);
   else ghArgs.push("--fill");
   const prUrl = execFileSync("gh", ghArgs, { cwd: pre.root, encoding: "utf8" }).trim();

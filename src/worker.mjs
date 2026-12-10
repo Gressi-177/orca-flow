@@ -111,7 +111,7 @@ export function checkBlockers(ticketPath, blockers) {
 
 export function deriveWorkerIdentity(ticketPath) {
   const norm = ticketPath.replace(/\\/g, "/");
-  const m = norm.match(/(?:^|\/)(\.scratch\/([^/_][^/]*)\/issues\/(\d+)-[^/]+\.md)$/);
+  const m = norm.match(/(?:^|\/)((?:\.scratch|.*\/orca-flow\/scratch)\/([^/_][^/]*)\/issues\/(\d+)-[^/]+\.md)$/);
   if (m) {
     return { relTicket: m[1], name: `${m[2]}-${m[3]}`, portOffset: Number.parseInt(m[3], 10) || 1 };
   }
@@ -178,9 +178,10 @@ export function buildWorkerPlan(ticketInput, { type = "feat", cwd = process.cwd(
   const reviewKind = config.agents.allowedWorkers.length >= 2
     ? "cross-vendor"
     : "independent fresh-context";
+  const setupNote = config.commands.bootstrap && config.commands.bootstrap !== "true" ? `Ensure deps (${config.commands.bootstrap}). ` : "";
   const brief = [
     `Read ~/.agents/skills/build-ticket/SKILL.md (fallback: ${skillRef}) and follow it for ${relTicket}.`,
-    `Rename branch to ${type}/${name}. Use ${config.verifyIsolation.portEnv}=${verifyPort} when running verify.`,
+    `${setupNote}Rename branch to ${type}/${name}. Use ${config.verifyIsolation.portEnv}=${verifyPort} when running verify.`,
     `Do not spawn nested orchestrators. Run oflow gate, ${reviewKind} oflow review run --author ${ticket.agent}, open PR with oflow pr, then report worker_done and stop.`,
   ].join(" ");
 

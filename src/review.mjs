@@ -167,6 +167,7 @@ export async function runReview(argv, { cwd = process.cwd() } = {}) {
         base: { type: "string" },
         head: { type: "string" },
         "allow-skip": { type: "boolean", default: false },
+        mode: { type: "string", default: "strict" },
         json: { type: "boolean", default: false },
       },
     });
@@ -178,6 +179,7 @@ export async function runReview(argv, { cwd = process.cwd() } = {}) {
       base: values.base,
       head: values.head,
       allowSkip: values["allow-skip"],
+      mode: values.mode,
     });
     if (values.json) {
       console.log(JSON.stringify(res, null, 2));

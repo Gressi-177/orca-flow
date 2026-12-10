@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveAgentsConfig } from "./agents.mjs";
-import { git, gitRoot } from "./git.mjs";
+import { git, gitCommonDir, gitRoot } from "./git.mjs";
 
 export const KIT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const KIT_VERSION = JSON.parse(readFileSync(join(KIT_ROOT, "package.json"), "utf8")).version;
@@ -71,26 +71,61 @@ export function detectPreset(cwd) {
   return "custom";
 }
 
+export function detectPackageManager(cwd) {
+  const dir = resolve(cwd);
+  if (existsSync(join(dir, "pnpm-lock.yaml"))) return "pnpm";
+  if (existsSync(join(dir, "bun.lock")) || existsSync(join(dir, "bun.lockb"))) return "bun";
+  if (existsSync(join(dir, "yarn.lock"))) return "yarn";
+  return "npm";
+}
+
+export function resolveProjectName(cwd = process.cwd()) {
+  const abs = resolve(cwd);
+  const root = gitRoot(abs);
+  if (!root) return basename(abs);
+  const common = gitCommonDir(root);
+  if (basename(common) === ".git") {
+    return basename(dirname(common));
+  }
+  const remote = git(root, ["remote", "get-url", "origin"], { allowFail: true })?.trim();
+  if (remote) {
+    const m = remote.match(/\/([^/]+?)(?:\.git)?$/);
+    if (m?.[1]) return m[1];
+  }
+  return basename(root);
+}
+
 export function detectBaseBranch(cwd) {
-  const remoteOriginMain = git(cwd, ["rev-parse", "--verify", "--quiet", "origin/main^{commit}"], { allowFail: true });
-  if (remoteOriginMain) return "origin/main";
-  const localMain = git(cwd, ["rev-parse", "--verify", "--quiet", "main^{commit}"], { allowFail: true });
-  if (localMain) return "main";
+  const symRef = git(cwd, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], { allowFail: true })?.trim();
+  if (symRef && git(cwd, ["rev-parse", "--verify", "--quiet", `${symRef}^{commit}`], { allowFail: true })) {
+    return symRef;
+  }
+  for (const candidate of ["origin/main", "origin/master", "main"]) {
+    if (git(cwd, ["rev-parse", "--verify", "--quiet", `${candidate}^{commit}`], { allowFail: true })) {
+      return candidate;
+    }
+  }
   return "HEAD";
 }
 
 export function loadConfig(cwd = process.cwd()) {
-  const root = gitRoot(cwd) ?? resolve(cwd);
-  const configPath = join(root, ".orca-flow.json");
+  const inGit = gitRoot(cwd);
+  const root = inGit ?? resolve(cwd);
+  const repoConfigPath = join(root, ".orca-flow.json");
+  const stealthConfigPath = inGit ? join(gitCommonDir(root), "orca-flow", "config.json") : null;
+  const stealth = !existsSync(repoConfigPath) && Boolean(stealthConfigPath && existsSync(stealthConfigPath));
+  const configPath = stealth ? stealthConfigPath : repoConfigPath;
   let user = {};
   if (existsSync(configPath)) {
     user = JSON.parse(readFileSync(configPath, "utf8"));
   }
+  const defaultProj = resolveProjectName(root);
+  const projName = user.project || defaultProj;
   const merged = {
     ...DEFAULT_CONFIG,
     ...user,
-    project: user.project || basename(root),
-    orcaRepo: user.orcaRepo || `name:${basename(root)}`,
+    project: projName,
+    orcaRepo: user.orcaRepo || `name:${projName}`,
     baseBranch: user.baseBranch || detectBaseBranch(root),
     tracker: { ...DEFAULT_CONFIG.tracker, ...(user.tracker ?? {}) },
     agents: resolveAgentsConfig({
@@ -109,7 +144,7 @@ export function loadConfig(cwd = process.cwd()) {
   if (merged.gate.preset === "auto") {
     merged.gate.preset = detectPreset(root);
   }
-  return { root, configPath, exists: existsSync(configPath), config: merged };
+  return { root, configPath, exists: existsSync(configPath), stealth, config: merged };
 }
 
 export function branchSlug(branch) {
