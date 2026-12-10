@@ -5,8 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import { selectReviewerCandidates } from "../src/agents.mjs";
 import { withLock } from "../src/lock.mjs";
-import { checkVerdict, parseReviewer, planReview, recordVerdict, runReview } from "../src/review.mjs";
+import { buildVendorReviewArgs, checkVerdict, parseReviewer, planReview, recordVerdict, runReview } from "../src/review.mjs";
 
 function git(cwd, ...args) {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -134,6 +135,57 @@ test("planReview and runReview --dry-run route solo (1), duo (2), and strict cro
       agents: { allowedWorkers: ["codex"], reviewMode: "cross-vendor" },
     }));
     assert.throws(() => planReview({ cwd: repo }), /requires cross-vendor review/);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test("buildVendorReviewArgs fixes agy -p ordering and runReview fails over cleanly across unavailable peers", async () => {
+  const agyArgs = buildVendorReviewArgs("antigravity", { prompt: "Review", diff: "+x", deep: false });
+  assert.equal(agyArgs.includes("--disable-slash-commands"), false);
+  const pIdx = agyArgs.indexOf("-p");
+  assert.ok(pIdx > 0);
+  assert.equal(agyArgs.slice(0, pIdx).includes("--mode"), true);
+  assert.equal(agyArgs.slice(0, pIdx).includes("plan"), true);
+  assert.equal(agyArgs.slice(0, pIdx).includes("--sandbox"), true);
+  assert.equal(agyArgs.slice(0, pIdx).includes("--effort"), true);
+  assert.equal(agyArgs.slice(0, pIdx).includes("low"), true);
+  assert.match(agyArgs[pIdx + 1], /^Review[\s\S]*<diff>\n\+x\n<\/diff>$/);
+
+  const repo = mkdtempSync(join(tmpdir(), "oflow-failover-"));
+  try {
+    git(repo, "init", "-b", "main");
+    git(repo, "config", "user.email", "test@example.com");
+    git(repo, "config", "user.name", "Test");
+    writeFileSync(join(repo, "index.js"), "export const x = 1;\n");
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "init");
+
+    writeFileSync(join(repo, ".orca-flow.json"), JSON.stringify({
+      baseBranch: "main",
+      agents: { allowedWorkers: ["claude", "codex", "agy"], reviewMode: "auto" },
+    }));
+    git(repo, "checkout", "-b", "feat/failover");
+    writeFileSync(join(repo, "index.js"), "export const x = 2;\n");
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "feat");
+
+    const crossOnly = selectReviewerCandidates("agy", { allowedWorkers: ["claude", "codex", "antigravity"], defaultLead: "claude", reviewMode: "cross-vendor" });
+    assert.equal(crossOnly.some((c) => c.mode === "independent"), false);
+
+    const tried = [];
+    const code = await runReview(["run", "--author", "agy"], {
+      cwd: repo,
+      execVendor: (vendor) => {
+        tried.push(vendor);
+        if (vendor === "codex") throw new Error("401 token_revoked");
+        if (vendor === "claude") throw new Error("billing past due");
+        return "Looks clean.\nVERDICT: clean\n";
+      },
+    });
+    assert.equal(code, 0);
+    assert.deepEqual(tried, ["codex", "claude", "antigravity"]);
+    assert.equal(checkVerdict({ cwd: repo }).stored.by, "agent:antigravity-independent");
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }

@@ -2,6 +2,12 @@
 
 All notable changes to `orca-flow` (`oflow`) are documented in this file.
 
+## [1.5.1] — 2026-12-10
+
+### Fixed
+- **Antigravity (`agy`) Review & Standalone Flags (`src/review.mjs`, `src/worktree-runner.mjs`)**: Ordered `agy --mode plan --sandbox --effort low|high -p <prompt>` so `-p` binds the prompt cleanly with active read-only `plan` mode (removing `--disable-slash-commands`, restoring ~9s reviews), and updated `buildStandaloneLaunchCmd()` to pass `agy -i "Read .orca-flow-brief.md and execute it."`.
+- **Automatic Reviewer Failover (`src/agents.mjs`, `src/review.mjs`, `oflow review run`)**: In `reviewMode: "auto"`, if a cross-vendor peer CLI fails (e.g. expired 401 auth or quota/billing), `oflow review run` automatically fails over across remaining enabled peers to fresh-context independent review (`agent:<vendor>-independent`).
+
 ## [1.5.0] — 2026-12-10
 
 ### Added

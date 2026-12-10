@@ -1,6 +1,6 @@
 export const I18N = {
   en: {
-    "brand.tag": "v1.5.0",
+    "brand.tag": "v1.5.1",
     "nav.pillars": "Pillars", "nav.cinema": "Lifecycle", "nav.playbook": "Playbook", "nav.guardrails": "Guardrails", "nav.skills": "Catalog (36)", "nav.cmdk": "Quick Jump",
     "hero.eyebrow": "ZERO-DEPENDENCY CLI · NODE >= 20.12 · MIT",
     "hero.title": "Deterministic Git Guardrails for Claude Code & Codex.",
@@ -8,7 +8,7 @@ export const I18N = {
     "hero.modeAudit": "Audit Sessions (0-Setup)", "hero.modeStealth": "Stealth Mode (0 Git Dirt)", "hero.modeGuard": "Shared Repo + Guard", "hero.modeGlobal": "Step 0 Global Setup", "hero.copyCmd": "Copy",
     "hero.linkPillars": "4 Core Pillars ↓", "hero.linkRecipes": "Step 0 -> 4 Playbook ↓", "hero.linkCatalog": "All 36 Commands ->",
     "ade.title": "ORCA-FLOW LIVE CONSOLE", "ade.sidebar": "WORKFLOWS (5)", "ade.replay": "Replay", "ade.auto": "Auto", "ade.autoOn": "Auto: ON",
-    "ade.clickHint": "Click a scenario to inspect authentic v1.5.0 output", "ade.inspector": "TELEMETRY INSPECTOR",
+    "ade.clickHint": "Click a scenario to inspect authentic v1.5.1 output", "ade.inspector": "TELEMETRY INSPECTOR",
     "ade.insPatch": "Runtime Footprint", "ade.insCtx": "Context Budget (150k warn)", "ade.insGate": "Guardrail Verdict", "ade.insReviewer": "Trust & Provenance",
     "pil.eyebrow": "WHY ORCA-FLOW · 4 DETERMINISTIC PILLARS",
     "pil.title": "Mechanical rules your AI agents cannot talk their way past.",
@@ -54,7 +54,7 @@ export const I18N = {
     "toast.copied": "Copied to clipboard"
   },
   vi: {
-    "brand.tag": "v1.5.0",
+    "brand.tag": "v1.5.1",
     "nav.pillars": "4 Trụ cột", "nav.cinema": "Vòng đời", "nav.playbook": "Cách dùng", "nav.guardrails": "Cơ chế khóa", "nav.skills": "Danh mục (36)", "nav.cmdk": "Tìm nhanh",
     "hero.eyebrow": "CLI KHÔNG PHỤ THUỘC · NODE >= 20.12 · MIT",
     "hero.title": "Khóa Git & Guardrail Cơ Học cho Claude Code và Codex.",
@@ -62,7 +62,7 @@ export const I18N = {
     "hero.modeAudit": "Quét Session (0-Setup)", "hero.modeStealth": "Chế độ Tàng hình (0 Rác)", "hero.modeGuard": "Repo Nhóm + Guard", "hero.modeGlobal": "Bước 0 Cài Toàn Máy", "hero.copyCmd": "Chép",
     "hero.linkPillars": "4 Trụ cột Lõi ↓", "hero.linkRecipes": "Quy trình Bước 0 -> 4 ↓", "hero.linkCatalog": "Đủ 36 Lệnh ->",
     "ade.title": "BẢNG ĐIỀU KHIỂN ORCA-FLOW", "ade.sidebar": "KỊCH BẢN (5)", "ade.replay": "Chạy lại", "ade.auto": "Tự đổi", "ade.autoOn": "Tự đổi: BẬT",
-    "ade.clickHint": "Bấm chọn kịch bản để xem output thật bản v1.5.0", "ade.inspector": "GIÁM SÁT TELEMETRY",
+    "ade.clickHint": "Bấm chọn kịch bản để xem output thật bản v1.5.1", "ade.inspector": "GIÁM SÁT TELEMETRY",
     "ade.insPatch": "Dung lượng Runtime", "ade.insCtx": "Ngân sách Context (150k)", "ade.insGate": "Phán quyết Guardrail", "ade.insReviewer": "Độ tin cậy & Provenance",
     "pil.eyebrow": "VÌ SAO DÙNG ORCA-FLOW · 4 TRỤ CỘT CƠ HỌC",
     "pil.title": "Luật cứng bằng code — AI không thể tự lách khi dài ngữ cảnh.",

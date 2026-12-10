@@ -9,6 +9,7 @@ import { claudeGuardStatus, evaluatePreToolPayload, installClaudeGuard, runGuard
 import { analyzeHostSessions, discoverHostTranscripts } from "../src/stats-host.mjs";
 import { analyzeTranscript, runStats } from "../src/stats.mjs";
 import { runWorker } from "../src/worker.mjs";
+import { buildStandaloneLaunchCmd } from "../src/worktree-runner.mjs";
 
 function git(cwd, ...args) {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -193,6 +194,12 @@ test("standalone runWorker creates isolated git worktree without orca and runGat
     const wtDir = resolve(repo, "..", `${basename(repo)}-worktrees`, "auth-01");
     assert.equal(existsSync(join(wtDir, ".orca-flow-brief.md")), true);
     assert.equal(git(wtDir, "status", "--porcelain").trim(), "");
+
+    const agyCmd = buildStandaloneLaunchCmd(
+      { name: "auth-02", verifyPort: 8802, config: {}, ticket: { agent: "antigravity", model: "default" } },
+      wtDir,
+    );
+    assert.match(agyCmd, /VERIFY_PORT=8802 agy -i "Read \.orca-flow-brief\.md and execute it\."/);
 
     // Create baseline for legacy.js (5 lines > limit 4), shrink legacy.js, and verify --auto-shrink clears it
     assert.equal(await runGate(["--update-baseline"], { cwd: repo }), 0);

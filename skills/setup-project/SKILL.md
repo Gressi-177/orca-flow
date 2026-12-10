@@ -1,6 +1,6 @@
 ---
 name: setup-project
-version: 1.5.0
+version: 1.5.1
 description: Scaffold .orca-flow.json, minimal AGENTS.md, tracker layout, and a first real-app verification harness for any repository.
 disable-model-invocation: true
 ---

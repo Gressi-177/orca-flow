@@ -1,6 +1,6 @@
 ---
 name: grill-spec
-version: 1.5.0
+version: 1.5.1
 description: Search multi-vendor session history with Orca, resolve design and product choices through focused questioning, update domain docs, and write spec.md.
 disable-model-invocation: true
 ---

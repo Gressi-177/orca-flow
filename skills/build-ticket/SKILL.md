@@ -1,6 +1,6 @@
 ---
 name: build-ticket
-version: 1.5.0
+version: 1.5.1
 description: Execute one scoped ticket end-to-end inside an Orca worker across Claude, Codex, or Antigravity, prove it with real-app checks, run cross-vendor review, open the PR, and report worker_done.
 ---
 

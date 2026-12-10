@@ -141,9 +141,9 @@ export function resolveAgentsConfig(rawAgents = {}) {
 }
 
 /**
- * Pick an independent reviewer across 1-, 2-, or 3-agent topologies.
+ * Build an ordered list of candidate reviewers (cross-vendor peers first, then solo fresh-context fallback).
  */
-export function selectReviewer(authorRaw, agentsConfig, explicitBy = null) {
+export function selectReviewerCandidates(authorRaw, agentsConfig, explicitBy = null) {
   const author = normalizeAgent(authorRaw || agentsConfig.defaultLead);
   const allowed = agentsConfig.allowedWorkers;
   const reviewMode = agentsConfig.reviewMode || "auto";
@@ -154,28 +154,42 @@ export function selectReviewer(authorRaw, agentsConfig, explicitBy = null) {
       if (reviewMode === "cross-vendor") {
         throw new Error(`Cross-vendor review is enforced, so reviewer cannot match author "${author}".`);
       }
-      return { author, vendor, mode: "independent", reviewerTag: `agent:${vendor}-independent` };
+      return [{ author, vendor, mode: "independent", reviewerTag: `agent:${vendor}-independent` }];
     }
-    return { author, vendor, mode: "cross-vendor", reviewerTag: `agent:${vendor}` };
+    return [{ author, vendor, mode: "cross-vendor", reviewerTag: `agent:${vendor}` }];
   }
 
+  const list = [];
   if (reviewMode !== "independent") {
-    const candidates = [...VENDORS[author].reviewPref, ...allowed];
-    const peer = candidates.find((v) => v !== author && allowed.includes(v));
-    if (peer) {
-      return { author, vendor: peer, mode: "cross-vendor", reviewerTag: `agent:${peer}` };
+    const seen = new Set();
+    for (const peer of [...VENDORS[author].reviewPref, ...allowed]) {
+      if (peer !== author && allowed.includes(peer) && !seen.has(peer)) {
+        seen.add(peer);
+        list.push({ author, vendor: peer, mode: "cross-vendor", reviewerTag: `agent:${peer}` });
+      }
     }
   }
 
   if (reviewMode === "cross-vendor") {
-    throw new Error(
-      `Repository requires cross-vendor review, but allowedWorkers only has [${allowed.join(", ")}]. ` +
-      `Record a human verdict (oflow review record --by human:<name>) or set agents.reviewMode to "auto".`,
-    );
+    if (!list.length) {
+      throw new Error(
+        `Repository requires cross-vendor review, but allowedWorkers only has [${allowed.join(", ")}]. ` +
+        `Record a human verdict (oflow review record --by human:<name>) or set agents.reviewMode to "auto".`,
+      );
+    }
+    return list;
   }
 
   const solo = allowed.includes(author) ? author : allowed[0];
-  return { author, vendor: solo, mode: "independent", reviewerTag: `agent:${solo}-independent` };
+  list.push({ author, vendor: solo, mode: "independent", reviewerTag: `agent:${solo}-independent` });
+  return list;
+}
+
+/**
+ * Pick an independent reviewer across 1-, 2-, or 3-agent topologies.
+ */
+export function selectReviewer(authorRaw, agentsConfig, explicitBy = null) {
+  return selectReviewerCandidates(authorRaw, agentsConfig, explicitBy)[0];
 }
 
 function syncClaudeSymlink(root, allowedWorkers) {

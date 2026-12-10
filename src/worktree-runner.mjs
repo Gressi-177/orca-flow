@@ -40,8 +40,9 @@ export function buildStandaloneLaunchCmd(plan, wtDir) {
   const portEnv = plan.config.verifyIsolation?.portEnv || "VERIFY_PORT";
   const agentBin = plan.ticket.agent === "antigravity" ? "agy" : plan.ticket.agent;
   const modelFlag = plan.ticket.agent === "claude" ? ` --model ${plan.ticket.model}` : "";
+  const promptFlag = plan.ticket.agent === "antigravity" ? " -i" : "";
   const escapedDir = wtDir.replace(/"/g, '\\"');
-  return `cd "${escapedDir}" && ${portEnv}=${plan.verifyPort} ${agentBin}${modelFlag} "Read .orca-flow-brief.md and execute it."`;
+  return `cd "${escapedDir}" && ${portEnv}=${plan.verifyPort} ${agentBin}${modelFlag}${promptFlag} "Read .orca-flow-brief.md and execute it."`;
 }
 
 /**
