@@ -1,10 +1,10 @@
 # orca-flow Roadmap (`v1.0` -> `v3.0`)
 
-> **Mục tiêu / Direction:** Sau khi hoàn thành trọn vẹn chuỗi **`v1.0 → v1.3`** (multi-topology, `npx`, hooks, CI seal, wave dispatch, GitHub tracker, ROI benchmark), `orca-flow` bước sang chu kỳ mới **`v2.0 → v3.0`** tập trung vào **remote compute đa máy, Linear/Jira & smart routing, sandbox proof-sealed PR, và guardrail kiến trúc cơ học** — giữ vững 4 bất biến: **0 dependencies, <= 300 dòng code/module, tối đa 11 skills, parity 1/2/3+ AI**.
+> **Mục tiêu / Direction:** Sau khi hoàn thành trọn vẹn chuỗi **`v1.0 → v1.5`** (multi-topology, `npx`, hooks, CI seal, wave dispatch, GitHub tracker, stats telemetry, `PreToolUse` guard, `--stealth` / `--promote`, `verify-ci --mode advisory`), `orca-flow` bước sang chu kỳ mới **`v2.0 → v3.0`** tập trung vào **remote compute đa máy, Linear/Jira & smart routing, sandbox proof-sealed PR, và guardrail kiến trúc cơ học** — giữ vững 4 bất biến: **0 dependencies, <= 300 dòng code/module, tối đa 11 skills, parity 1/2/3+ AI**.
 
 ## Architectural Guardrails (Permanent Non-Goals)
 
-- **Zero external npm dependencies**: Chỉ dùng Node.js `>= 22` built-ins (`node:*`), chạy tức thì qua `npx`, không xung đột dependency.
+- **Zero external npm dependencies**: Chỉ dùng Node.js `>= 20.12` built-ins (`node:*`), chạy tức thì qua `npx`, không xung đột dependency.
 - **<= 300 code lines per module**: Mọi file trong `src/`, `bin/`, `site/*.js` chịu kiểm soát nghiêm ngặt bởi `oflow gate` ratchet.
 - **Fixed 11-skill ceiling**: Tính năng mới đóng gói thành subcommand cơ học trong `oflow` thay vì đẻ thêm skill làm loãng context window.
 - **1 / 2 / 3+ agent parity (`Solo` / `Duo` / `Tri`)**: Mọi tính năng mới hoạt động trọn vẹn từ 1 AI đơn lẻ tới đội hình đa hãng.
@@ -13,20 +13,22 @@
 
 | Version | Theme | Key CLI / Modules | Status | Effort |
 |---|---|---|---|---|
-| **v1.0.0 – v1.3.0** | Local Multi-AI Core, Wave, GitHub & Stats | `agents`, `doctor`, `status`, `hook`, `verify-ci`, `wave`, `tracker-github`, `stats --dir` | **Done** | Shipped |
-| **v2.0.0** | Multi-Host Orca Compute & Pluggable Vendors | `oflow worker --on <server>`, `cursor` / `opencode` in `VENDORS`, `--auto-shrink` | **Next (P0)** | 3–4 days |
+| **v1.0.0 – v1.5.0** | Core, Guard, Standalone, Stealth & Team CI | `agents`, `doctor`, `guard`, `hook`, `verify-ci --mode advisory`, `--stealth/--promote`, `wave`, `stats` | **Done** | Shipped |
+| **v2.0.0** | Multi-Host Orca Compute & Pluggable Vendors | `oflow worker --on <server>`, `cursor` / `opencode` in `VENDORS` | **Next (P0)** | 3–4 days |
 | **v2.1.0** | Linear / Jira Native Trackers & Smart Router | `src/tracker-linear.mjs`, `Agent: smart` ROI-driven vendor routing | **Planned (P1)** | 2–3 days |
 | **v2.2.0** | Ephemeral Preview Sandboxes & Proof-Sealed PRs | `oflow verify --preview`, `verify-manifest.json` sealed in PR & CI | **Planned (P1)** | 3–4 days |
 | **v3.0.0** | Cross-Repo Waves & Architectural Guardrail Compiler | `Blocked by: repo:api#42`, `layeringRules` import-boundary check in `oflow gate` | **Planned (P2)** | 4–5 days |
 
 ---
 
-## Shipped Foundation (`v1.0.0` – `v1.3.0` · `Done`)
+## Shipped Foundation (`v1.0.0` – `v1.5.0` · `Done`)
 
 - **`v1.0.0` Multi-Topology Core**: 1/2/3-agent topologies (`oflow agents`, `agy` alias, `--agents auto`), read-only `oflow doctor`, `oflow status` DAG cycle detector, 3-lane `oflow pr`, pre-LLM secret shield, `oflow gate --update-baseline`.
 - **`v1.1.0` Distribution, Hooks & CI Seal**: 1-line `npx` packaging + `.github/workflows/release.yml`, non-destructive `oflow hook` (`pre-push` chaining), and server-side `oflow review verify-ci` verifying PR body `patch-id` seals.
 - **`v1.2.0` Conflict-Free Wave Dispatch**: `Touches:` glob parser & symmetric `src/wave.mjs` overlap detector, `active` ticket protection, and `oflow worker --ready` parallel wave launcher with collision-free `VERIFY_PORT`.
 - **`v1.3.0` GitHub Tracker & ROI Benchmark**: `oflow worker #42` / `gh:42`, `oflow slice --sync-github`, auto `Closes #N` in `oflow pr`, and `oflow stats --dir --compare` comparing vendor cache hit & 1st-pass gate rates.
+- **`v1.4.0` `PreToolUse` Guard, Host Telemetry & Standalone Worktrees**: Claude `PreToolUse` exit-2 lock (`oflow guard`), zero-arg `oflow stats`, standalone `git worktree` waves (`oflow worker --mode standalone`), `oflow gate --auto-shrink`, Node `>= 20.12`.
+- **`v1.5.0` Zero-Footprint Stealth & Incremental Team Adoption**: `oflow init --stealth` / `--promote` (`.git/orca-flow/`), `oflow review verify-ci --mode advisory`, smart `pnpm`/`bun`/`yarn` + linked-worktree + `origin/HEAD` detection, portable hooks, auto `--base` in `oflow pr`, and `orca-setup` diagnostics in `oflow doctor`.
 
 ---
 
@@ -38,10 +40,8 @@ Giải phóng laptop cá nhân bằng cách đẩy các worker nặng sang máy 
    - Bọc cờ `orca orchestration worker-start --on <saved-environment>` cho ticket build nặng (Rust, Go, iOS/Android emulator), giữ Lead điều phối trên laptop và duyệt merge qua Orca Mobile.
 2. **Pluggable Vendor Matrix (`src/agents.mjs`)**
    - Mở rộng `VENDORS` sang `cursor` và `opencode` bên cạnh `claude`, `codex`, `antigravity` — thống nhất từ `oflow install`, `oflow init`, `oflow agents` đến `oflow review`.
-3. **Auto-Shrinking Ratchet (`oflow gate --auto-shrink`)**
-   - Tự động xóa file khỏi `.orca-flow-ratchet.txt` ngay khi chúng được refactor xuống dưới giới hạn dòng code.
 
-**Definition of done (`v2.0.0`):** `oflow worker --on <env> --dry-run` xuất đúng tham số remote, `cursor`/`opencode` hoạt động qua `oflow agents`, và `--auto-shrink` cập nhật ratchet sạch sẽ.
+**Definition of done (`v2.0.0`):** `oflow worker --on <env> --dry-run` xuất đúng tham số remote và `cursor`/`opencode` hoạt động trơn tru qua `oflow agents`.
 
 ---
 

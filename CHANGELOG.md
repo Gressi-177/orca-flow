@@ -2,6 +2,19 @@
 
 All notable changes to `orca-flow` (`oflow`) are documented in this file.
 
+## [1.5.0] — 2026-12-10
+
+### Added
+- **Zero-Footprint Stealth Mode (`src/init.mjs`, `src/config.mjs`, `oflow init --stealth` & `--promote`)**: Stores configuration, `AGENTS.md`, and `.scratch/` tickets cleanly under `.git/orca-flow/` via `gitCommonDir()` (shared across linked git worktrees, zero tracked or untracked files in `git status`), with one-command migration to root `.orca-flow.json` via `oflow init --promote`.
+- **Advisory Team CI Mode (`src/seal.mjs`, `src/review.mjs`, `oflow review verify-ci --mode advisory`)**: Lets teams adopt CI guardrails incrementally — manual human PRs without `<!-- orca-flow-verdict -->` return `state: "advisory-unsealed"` and exit `0` after secret scanning, while sealed AI PRs undergo strict `patch-id` verification.
+- **Smart Package Manager, Worktree & Base Branch Detection (`src/init.mjs`)**: Auto-detects `pnpm`, `bun`, `yarn`, or `npm` from lockfiles (`commands.bootstrap`, `commands.doctor`, `commands.fullCheck`), resolves the parent repository name cleanly inside linked worktrees, and detects `origin/HEAD` (e.g., `origin/dev`) as `baseBranch`.
+- **Orca Repo Setup Check (`src/doctor.mjs`)**: Verifies configured Orca workspace `setup` scripts (`orca-setup`) alongside stealth `AGENTS.md` placement.
+
+### Changed
+- **Portable Git & `PreToolUse` Hooks (`src/hook.mjs`, `src/guard.mjs`)**: Emits machine-independent `oflow`/`npx` commands with fallback instead of hardcoded `/Users/...` runtime paths.
+- **Base-Aware PR Creation (`src/pr.mjs`)**: Automatically passes `--base <targetBase>` to `gh pr create` based on resolved `baseBranch`.
+- **Step 0 -> Step 4 Onboarding Docs & Interactive Landing Page (`README.md`, `ROADMAP.md`, `site/`)**: Updated walkthrough, bilingual (`EN`/`VI`) playbook recipes, stealth configurator, and 36-asset catalog.
+
 ## [1.4.0] — 2026-12-05
 
 ### Added

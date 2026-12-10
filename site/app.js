@@ -10,7 +10,7 @@ import { initPlaybook, renderPlaybook } from "./playbook.js";
 
 const state = {
   lang: "en", theme: "dark", cliMode: "audit", wtId: "stats", autoAde: false,
-  activeAgents: ["claude", "codex", "antigravity"],
+  activeAgents: ["claude", "codex", "antigravity"], stealth: false,
   signals: new Set(["auth"]), stack: "node-ts", cat: "all", query: "", expanded: true, cmdIdx: 0, cmdQuery: ""
 };
 const $ = (s) => document.querySelector(s);
@@ -140,12 +140,14 @@ function effectiveStackJson() {
 function renderStack() {
   const cfg = STACKS[state.stack]; setAct("[data-stack]", "stack", state.stack);
   $$("[data-agent]").forEach((b) => b.classList.toggle("active", state.activeAgents.includes(b.dataset.agent)));
+  $("#stealthToggle")?.classList.toggle("active", state.stealth);
   const n = state.activeAgents.length;
   const topo = n === 1 ? "SOLO" : n === 2 ? "DUO" : "TRI";
   const modeLbl = n === 1 ? (state.lang === "vi" ? "ĐỘC LẬP" : "INDEPENDENT") : (state.lang === "vi" ? "REVIEW CHÉO" : "CROSS-VENDOR");
   const pill = $("#rosterModePill");
   if (pill) { pill.textContent = `${topo} · ${modeLbl}`; pill.className = `pill ${n === 1 ? "amber" : "cyan"} mono`; }
-  $("#stackSummary").textContent = state.lang === "vi" ? cfg.summaryVi : cfg.summaryEn;
+  const sumTxt = state.lang === "vi" ? cfg.summaryVi : cfg.summaryEn;
+  $("#stackSummary").textContent = state.stealth ? `${sumTxt} · ${state.lang === "vi" ? "Tàng hình (.git/orca-flow/config.json)" : "Stealth (.git/orca-flow/config.json)"}` : sumTxt;
   const ed = $("#stackEditor"); ed.replaceChildren();
   JSON.stringify(effectiveStackJson(), null, 2).split("\n").forEach((ln, i) => {
     const row = make("div", "term-line"), code = make("span");
@@ -192,7 +194,7 @@ function getCmdkItems() {
     ["02 · Vòng đời 4 Chặng", "02 · Lifecycle (4-Phase)", "JUMP", () => scrollToTarget("#cinema")],
     ["03 · Cách dùng & Mẫu Copy", "03 · Playbook & Recipes", "JUMP", () => scrollToTarget("#playbook")],
     ["04 · Cơ chế khóa & .orca-flow.json", "04 · Guardrails & Config", "JUMP", () => scrollToTarget("#guardrails")],
-    ["05 · Bảng tra cứu 34 mục", "05 · Catalog (34 Assets)", "JUMP", () => scrollToTarget("#directory")],
+    ["05 · Bảng tra cứu 36 mục", "05 · Catalog (36 Assets)", "JUMP", () => scrollToTarget("#directory")],
     ["Đổi Sáng / Tối", "Toggle Dark / Light Theme", "ACTION", toggleTheme],
     ["Switch Language: EN / VI", "Switch Language: EN / VI", "ACTION", () => setLang(state.lang === "en" ? "vi" : "en")]
   ].map(([vi, en, tag, fn]) => ({ label: state.lang === "vi" ? vi : en, tag, fn }));
@@ -246,7 +248,8 @@ function bindEvents() {
       : ["claude", "codex", "antigravity"].filter((a) => a === id || state.activeAgents.includes(a));
     renderPipeline(true); renderStack();
   });
-  $("#copyInitBtn").onclick = () => copyText(`oflow init --preset ${state.stack} --agents ${state.activeAgents.join(",")}`);
+  $("#stealthToggle").onclick = () => { state.stealth = !state.stealth; renderStack(); };
+  $("#copyInitBtn").onclick = () => copyText(`oflow init --preset ${state.stack} --agents ${state.activeAgents.join(",")}${state.stealth ? " --stealth" : ""}`);
   $("#copyJsonBtn").onclick = () => copyText(JSON.stringify(effectiveStackJson(), null, 2));
   $$("[data-cat]").forEach((b) => b.onclick = () => { state.cat = b.dataset.cat; if (state.cat === "all") state.expanded = true; renderDirectory(); });
   $("#dirExpandBtn").onclick = () => { state.expanded = !state.expanded; renderDirectory(); };

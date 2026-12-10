@@ -1,33 +1,70 @@
 export const PLAYBOOK_RECIPES = [
   {
     id: "setup",
-    enTab: "01 · 5s Audit & Guard Setup",
-    viTab: "01 · Quét 5s & Khóa Hook",
+    enTab: "01 · From Zero (Step 0 -> 4)",
+    viTab: "01 · Từ Đầu (Bước 0 -> 4)",
     steps: [
       {
-        surf: "cli", badgeEn: "$ TERMINAL (ZERO-INSTALL)", badgeVi: "$ TERMINAL (KHÔNG CẦN CÀI)", copyable: true,
-        cmd: "npx orca-flow@latest stats",
-        enOut: "Read-only scan of ~/.claude, ~/.codex & Antigravity logs: prints peak tokens, cache hit %, and top skills.",
-        viOut: "Đọc log ~/.claude, ~/.codex & Antigravity không sửa file: in đỉnh token, tỷ lệ cache hit & top skill."
+        numEn: "STEP 0", numVi: "BƯỚC 0", surf: "cli", badgeEn: "$ MACHINE SETUP (ONCE)", badgeVi: "$ CÀI TOÀN MÁY (1 LẦN)", copyable: true,
+        cmd: "npm install -g orca-flow && oflow install --agents auto && oflow guard install --global",
+        enOut: "One-time setup: installs oflow CLI, syncs 11 skills, and locks PreToolUse across all repos.",
+        viOut: "Chạy 1 lần duy nhất: cài lệnh oflow, đồng bộ 11 skill và khóa PreToolUse toàn máy."
       },
       {
-        surf: "cli", badgeEn: "$ PROJECT TERMINAL", badgeVi: "$ TERMINAL DỰ ÁN", copyable: true,
-        cmd: "cd your-app && npx orca-flow@latest init --preset auto && npx orca-flow@latest guard install",
-        enOut: "Scaffolds .orca-flow.json + AGENTS.md and installs Claude Code PreToolUse boundary lock into .claude/settings.json.",
-        viOut: "Tạo .orca-flow.json + AGENTS.md và cài hook PreToolUse khóa lệch worktree & .env vào .claude/settings.json."
+        numEn: "STEP 1", numVi: "BƯỚC 1", surf: "cli", badgeEn: "$ REPO INIT (STEALTH OR TEAM)", badgeVi: "$ GẮN REPO (TÀNG HÌNH / TEAM)", copyable: true,
+        cmd: "cd your-app && oflow init --stealth && oflow hook install && oflow doctor",
+        enOut: "Zero git dirt in .git/orca-flow/ (auto pnpm/bun/yarn + origin/HEAD). Use oflow init --promote for team repos.",
+        viOut: "Sạch git status trong .git/orca-flow/ (tự nhận pnpm & origin/HEAD). Gõ --promote khi dùng chung cả team."
       },
       {
-        surf: "cli", badgeEn: "$ OPTIONAL SKILLS + HOOK", badgeVi: "$ TÙY CHỌN SKILL + HOOK", copyable: true,
-        cmd: "npm install -g orca-flow && oflow install --agents auto && oflow hook install",
-        enOut: "Installs global oflow binary, links 11 surgical skills, and enables non-destructive pre-push secret scanning.",
-        viOut: "Cài lệnh oflow toàn máy, đồng bộ 11 skill và bật git pre-push chặn lộ secret."
+        numEn: "STEP 2", numVi: "BƯỚC 2", surf: "slash", badgeEn: "/ LEAD AI CHAT · SPEC & SLICE", badgeVi: "/ CHAT LEAD AI · SPEC & SLICE", copyable: true,
+        cmd: "/grill-spec ... && /slice-tickets ...",
+        enOut: "Stress-test requirements, carve non-overlapping Touches: slices, then check DAG readiness via oflow status.",
+        viOut: "Chất vấn spec kỹ lưỡng, cắt ticket theo vùng Touches: rồi kiểm tra bằng oflow status."
+      },
+      {
+        numEn: "STEP 3", numVi: "BƯỚC 3", surf: "cli", badgeEn: "$ PARALLEL WAVE, GATE & PR", badgeVi: "$ CHẠY WAVE, GATE & MỞ PR", copyable: true,
+        cmd: "oflow worker --ready && oflow gate --auto-shrink && oflow review run && oflow pr",
+        enOut: "Launches isolated worktrees, checks 300-line ratchet, seals Patch-ID, and targets --base branch automatically.",
+        viOut: "Mở worktree cô lập, kiểm tra 300 dòng, đóng dấu Patch-ID và mở PR đúng nhánh base."
+      },
+      {
+        numEn: "STEP 4", numVi: "BƯỚC 4", surf: "cli", badgeEn: "$ CI SEAL & SESSION STATS", badgeVi: "$ CI SEAL & THỐNG KÊ", copyable: true,
+        cmd: "oflow review verify-ci --mode advisory && oflow stats --days 7",
+        enOut: "Verifies AI PR seals in GitHub CI without blocking manual teammate PRs, and audits token peaks locally.",
+        viOut: "Kiểm tra seal PR AI trên CI mà không chặn PR tay của đồng đội, rồi soi đỉnh token."
+      }
+    ]
+  },
+  {
+    id: "stealth",
+    enTab: "02 · Stealth -> Team Adopt",
+    viTab: "02 · Tàng hình -> Cả Team",
+    steps: [
+      {
+        surf: "cli", badgeEn: "$ SOLO STEALTH (0 GIT DIRT)", badgeVi: "$ CÁ NHÂN TÀNG HÌNH (0 RÁC GIT)", copyable: true,
+        cmd: "oflow init --stealth && oflow hook install",
+        enOut: "Keeps config, AGENTS.md & .scratch inside .git/orca-flow/ (shared across worktrees) while git status stays empty.",
+        viOut: "Cất config, AGENTS.md & ticket trong .git/orca-flow/ (dùng chung mọi worktree), git status vẫn sạch 100%."
+      },
+      {
+        surf: "cli", badgeEn: "$ GRADUATE TO TEAM CONFIG", badgeVi: "$ NÂNG CẤP LÊN REPO CHUNG", copyable: true,
+        cmd: "oflow init --promote",
+        enOut: "Moves .git/orca-flow/ config to root .orca-flow.json + AGENTS.md in 1 command when teammates opt in.",
+        viOut: "Chuyển cấu hình từ .git/orca-flow/ ra .orca-flow.json + AGENTS.md ở gốc repo chỉ bằng 1 lệnh."
+      },
+      {
+        surf: "cli", badgeEn: "$ MIXED-TEAM GITHUB ACTIONS", badgeVi: "$ GITHUB CI CHO TEAM HỖN HỢP", copyable: true,
+        cmd: "npx orca-flow@latest review verify-ci --mode advisory",
+        enOut: "Passes unsealed human PRs after secret scanning, while rejecting AI PRs tampered with after review. Drop --mode advisory for strict.",
+        viOut: "Cho qua PR tay của dev khác sau quét secret; chặn mọi PR AI bị sửa sau review. Bỏ cờ --mode advisory để siết 100%."
       }
     ]
   },
   {
     id: "feature",
-    enTab: "02 · Standalone Wave",
-    viTab: "02 · Chạy Wave Độc Lập",
+    enTab: "03 · Parallel Feature Wave",
+    viTab: "03 · Chạy Wave Song Song",
     steps: [
       {
         surf: "slash", badgeEn: "/ LEAD AI CHAT", badgeVi: "/ CHAT LEAD AI", copyable: true,
@@ -37,71 +74,46 @@ export const PLAYBOOK_RECIPES = [
       },
       {
         surf: "slash", badgeEn: "/ LEAD AI CHAT", badgeVi: "/ CHAT LEAD AI", copyable: true,
-        cmd: "/slice-tickets Split approved spec into parallel non-overlapping slices in .scratch/",
+        cmd: "/slice-tickets Split approved spec into parallel non-overlapping slices.",
         enOut: "Breaks work into conflict-free vertical tickets with Blocked by order and Touches: globs.",
         viOut: "Cắt spec thành các ticket dọc chạy song song với thứ tự Blocked by và vùng Touches:."
       },
       {
         surf: "cli", badgeEn: "$ TERMINAL (STANDALONE OR ORCA)", badgeVi: "$ TERMINAL (ĐỘC LẬP HOẶC ORCA)", copyable: true,
-        cmd: "oflow worker --ready --mode standalone",
-        enOut: "Spawns isolated sibling git worktrees (with VERIFY_PORT) avoiding Touches: collisions — zero Orca required.",
-        viOut: "Tạo các git worktree cô lập (kèm VERIFY_PORT) né xung đột file Touches: — không cần cài Orca."
+        cmd: "oflow worker --ready",
+        enOut: "Auto-uses Orca or sibling git worktrees (with isolated VERIFY_PORT) avoiding Touches: collisions.",
+        viOut: "Tự chọn Orca hoặc git worktree cô lập (kèm VERIFY_PORT) né xung đột file Touches:."
       },
       {
         surf: "cli", badgeEn: "$ TERMINAL + CI", badgeVi: "$ TERMINAL + CI", copyable: true,
         cmd: "oflow gate --auto-shrink && oflow review run && oflow pr",
-        enOut: "Seals merge-base Patch-ID, shrinks legacy baseline if refactored, and opens PR verified by oflow review verify-ci.",
-        viOut: "Khóa dấu Patch-ID, thu gọn baseline nếu file đã nhỏ lại và mở PR có seal cho CI kiểm tra."
-      }
-    ]
-  },
-  {
-    id: "bug",
-    enTab: "03 · Root-Cause Fix",
-    viTab: "03 · Sửa Bug Khó",
-    steps: [
-      {
-        surf: "cli", badgeEn: "$ TERMINAL", badgeVi: "$ TERMINAL", copyable: true,
-        cmd: "oflow worker fix-race --type fix --mode standalone",
-        enOut: "Opens a clean bugfix worktree so trial fixes never dirty main.",
-        viOut: "Mở worktree sửa bug cô lập, thử nghiệm thoải mái không làm bẩn main."
-      },
-      {
-        surf: "auto", badgeEn: "AI AUTO", badgeVi: "AI TỰ CHẠY", copyable: true,
-        cmd: "Fix flaky 401 refresh race in auth tests (keep root-cause proof before editing)",
-        enOut: "Paste bug report in Worker Chat -> auto-triggers debug & verify-app.",
-        viOut: "Dán lỗi vào Chat Worker -> AI tự kích hoạt skill debug & verify-app."
-      },
-      {
-        surf: "cli", badgeEn: "$ TERMINAL", badgeVi: "$ TERMINAL", copyable: true,
-        cmd: "oflow gate && oflow review run && oflow pr",
-        enOut: "Verifies 300-line ratchet + regression test + Patch-ID seal before opening PR.",
-        viOut: "Kiểm tra lại file dưới 300 dòng, unit test và dấu Patch-ID rồi mở PR."
+        enOut: "Seals merge-base Patch-ID, shrinks legacy baseline if refactored, and targets --base branch automatically.",
+        viOut: "Khóa dấu Patch-ID, thu gọn baseline nếu file đã nhỏ lại và mở PR đúng nhánh base."
       }
     ]
   },
   {
     id: "failover",
-    enTab: "04 · 429 Failover",
-    viTab: "04 · Đảo AI Lúc 429",
+    enTab: "04 · Bugfix & 429 Failover",
+    viTab: "04 · Sửa Bug & Đảo AI 429",
     steps: [
       {
         surf: "cli", badgeEn: "$ TERMINAL", badgeVi: "$ TERMINAL", copyable: true,
+        cmd: "oflow worker fix-race --type fix --mode standalone",
+        enOut: "Opens a clean bugfix worktree where debug & verify-app trigger automatically on failure.",
+        viOut: "Mở worktree sửa bug cô lập, tự kích hoạt skill debug & verify-app khi chẩn đoán lỗi."
+      },
+      {
+        surf: "cli", badgeEn: "$ TERMINAL · 429 HANDOFF", badgeVi: "$ TERMINAL · BÀN GIAO 429", copyable: true,
         cmd: "oflow checkpoint save auth-429 && oflow checkpoint handoff auth-429 --out /tmp/handoff.md",
         enOut: "Saves atomic O_EXCL snapshot + secret-checked handoff packet outside the repo when hitting 429 or 150k tokens.",
         viOut: "Lưu snapshot an toàn + gói bàn giao đã quét secret ra ngoài repo khi chạm 429 hoặc 150k token."
       },
       {
         surf: "slash", badgeEn: "/ NEXT AI CHAT", badgeVi: "/ CHAT AI MỚI", copyable: true,
-        cmd: "/resume Continue from /tmp/handoff.md and finish remaining checks.",
-        enOut: "Paste in Codex, AGY, or fresh Claude session -> continues seamlessly on the same git HEAD.",
-        viOut: "Dán vào cửa sổ Codex, AGY hoặc Claude mới -> tiếp tục mượt mà trên đúng commit HEAD cũ."
-      },
-      {
-        surf: "cli", badgeEn: "$ GITHUB ACTIONS CI", badgeVi: "$ GITHUB ACTIONS CI", copyable: true,
-        cmd: "oflow review verify-ci",
-        enOut: "Validates PR body Patch-ID seal and secret-free diff on every PR commit inside CI.",
-        viOut: "Xác thực dấu Patch-ID trên PR body và quét secret ngay trong GitHub Actions."
+        cmd: "/resume Continue from /tmp/handoff.md and run oflow gate && oflow review run && oflow pr.",
+        enOut: "Paste in Codex, AGY, or fresh Claude session -> finishes checks & opens Patch-ID sealed PR seamlessly.",
+        viOut: "Dán vào cửa sổ Codex, AGY hoặc Claude mới -> hoàn tất kiểm tra & mở PR có seal mượt mà."
       }
     ]
   }
@@ -140,7 +152,7 @@ function renderRecipe() {
     top.className = "pb-step-top";
     const num = document.createElement("span");
     num.className = "mono pb-idx";
-    num.textContent = `0${idx + 1}`;
+    num.textContent = (curLang === "vi" ? st.numVi : st.numEn) || st.num || `0${idx + 1}`;
     const pill = document.createElement("span");
     pill.className = `pill ${toneMap[st.surf] || "cyan"} mono`;
     pill.textContent = curLang === "vi" ? st.badgeVi : st.badgeEn;

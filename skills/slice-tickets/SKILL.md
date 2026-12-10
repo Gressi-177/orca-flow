@@ -1,6 +1,6 @@
 ---
 name: slice-tickets
-version: 1.4.0
+version: 1.5.0
 description: Break an approved spec into dependency-ordered vertical slices sized under 150k tokens and assigned across enabled agents.
 disable-model-invocation: true
 ---
@@ -22,7 +22,7 @@ Read `agents.allowedWorkers` and `agents.defaultLead` from `.orca-flow.json` (`o
 - `Agent: claude` — UI/UX fidelity, ambiguous flows, urgent fixes, or critical paths (`Model: opus` for design/critical, `sonnet` by default).
 - `Agent: antigravity` (alias `agy`) — cross-module refactors, browser QA, or quota balancing when Claude/Codex hit rate limits.
 
-## Ticket format (`.scratch/<effort>/issues/NN-slug.md`)
+## Ticket format (`.scratch/<effort>/issues/NN-slug.md` or `.git/orca-flow/scratch/<effort>/issues/NN-slug.md` in `--stealth` mode)
 
 Include: `## Goal`, `## Constraints`, `## Definition of done` (naming exact checks and `verify-app` flow), `Touches:` (comma-separated globs/paths the ticket may edit to avoid parallel merge conflicts), `Blocked by:`, `Agent:`, `Model:`, and `Status: ready-for-agent`.
 

@@ -1,6 +1,6 @@
 ---
 name: retro-guardrail
-version: 1.4.0
+version: 1.5.0
 description: Audit completed effort sessions with oflow stats and encode repeated mistakes into gates, ratchets, lint rules, or tests instead of prose.
 disable-model-invocation: true
 ---

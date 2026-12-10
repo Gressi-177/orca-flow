@@ -1,6 +1,6 @@
 {
   "name": "orca-flow",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Zero-dependency git guardrails, rebase-safe patch-id reviews, PreToolUse hooks & token audits for Claude Code, Codex, and multi-agent worktrees.",
   "homepage": "https://gressi-177.github.io/orca-flow/",
   "author": "Doan Tran (https://github.com/Gressi-177)",

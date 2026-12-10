@@ -1,8 +1,8 @@
 export const CLI_MODES = {
   audit: "npx orca-flow@latest stats",
+  stealth: "npx orca-flow@latest init --stealth && npx orca-flow@latest hook install",
   guard: "npx orca-flow@latest init --preset auto && npx orca-flow@latest guard install",
-  install: "npx orca-flow@latest install --agents auto",
-  global: "npm install -g orca-flow"
+  global: "npm i -g orca-flow && oflow install --agents auto && oflow guard install --global"
 };
 
 export const CINEMA_PHASES = [
@@ -59,16 +59,16 @@ export const CINEMA_PHASES = [
     num: "04",
     titleEn: "Rebase-Safe GitHub CI Verification",
     titleVi: "Xác Minh Seal trên GitHub CI",
-    descEn: "Clean rebases onto main preserve the merge-base Patch-ID; any post-review edit fails oflow review verify-ci.",
-    descVi: "Rebase sạch lên main vẫn giữ nguyên merge-base Patch-ID; sửa lén sau review sẽ fail ngay ở CI.",
-    engine: "oflow review verify-ci",
+    descEn: "Clean rebases preserve Patch-ID; --mode advisory allows unsealed manual PRs after secret scan while catching edited AI seals.",
+    descVi: "Rebase sạch vẫn giữ Patch-ID; --mode advisory cho qua PR tay chưa seal sau khi quét secret và chặn PR AI sửa lén.",
+    engine: "verify-ci [--mode advisory]",
     patch: "e4f9a2b81c",
     ctx: "84k / 150k",
     verdict: "CI VERIFIED",
     tone: "green",
     nodes: ["nodeWorktree", "nodeGuard", "nodeReview", "nodeCi"],
     beams: [0, 1, 2],
-    cmd: "$ oflow pr && oflow review verify-ci"
+    cmd: "$ oflow pr && oflow review verify-ci --mode advisory"
   }
 ];
 
@@ -152,6 +152,26 @@ export const ADE_WORKTREES = [
       ["ok", "worktree=created mode=standalone branch=feat/billing-01 dir=../app-worktrees/billing-01"],
       ["info", "next: cd \"../app-worktrees/billing-01\" && VERIFY_PORT=8802 codex ..."]
     ]
+  },
+  {
+    id: "stealth",
+    branch: "05 · stealth + team ci",
+    status: "0 GIT DIRT",
+    tone: "violet",
+    model: ".git/orca-flow · Advisory CI",
+    patchId: "git status: clean",
+    ctx: "28k / 150k",
+    ctxPct: 19,
+    risk: "TEAM-SAFE STEALTH",
+    lines: [
+      ["cmd", "$ oflow init --stealth && oflow doctor"],
+      ["ok", "oflow init (node-ts, stealth) -> git status remains 100% clean (.git/orca-flow/)"],
+      ["info", "[OK] lockfile=pnpm baseBranch=origin/dev AGENTS.md (38 lines <= 60, stealth)"],
+      ["cmd", "$ oflow review verify-ci --mode advisory"],
+      ["ok", "✓ teammate human PR (no seal): secret-scan CLEAN -> advisory-unsealed PASS"],
+      ["warn", "✓ AI PR with modified code after review: patch-id mismatch -> BLOCKED (exit 4)"],
+      ["cmd", "$ oflow init --promote   # 1-command upgrade when whole team adopts"]
+    ]
   }
 ];
 
@@ -212,22 +232,24 @@ export const STACKS = {
 export const CATALOG = [
   { type: "cli", surface: "cli", id: "oflow stats", budget: "TERMINAL", cmd: "npx orca-flow@latest stats", en: "Zero-setup audit of ~/.claude, ~/.codex & AGY logs (last 30d)", vi: "Quét thẳng log ~/.claude, ~/.codex & AGY (30 ngày gần nhất)" },
   { type: "cli", surface: "cli", id: "oflow stats --dir", budget: "TERMINAL", cmd: "oflow stats --dir .logs --compare", en: "Compare vendor ROI (cache hit, 1st-pass gate) on any log directory", vi: "So sánh hiệu quả AI (cache hit, pass gate lần đầu) theo thư mục" },
-  { type: "cli", surface: "cli", id: "oflow guard install", budget: "TERMINAL", cmd: "oflow guard install", en: "Install Claude Code PreToolUse hook (anti-bleed, .env & git safety)", vi: "Cài hook PreToolUse khóa chéo worktree, .env & lệnh git phá hoại" },
+  { type: "cli", surface: "cli", id: "oflow guard install", budget: "TERMINAL", cmd: "oflow guard install --global", en: "Install portable PreToolUse hook globally or per repo (anti-bleed, .env, git)", vi: "Cài hook PreToolUse toàn máy hoặc theo repo (khóa worktree, .env & git)" },
   { type: "cli", surface: "cli", id: "oflow guard status", budget: "TERMINAL", cmd: "oflow guard status", en: "Inspect whether Claude PreToolUse guard is active (project/global)", vi: "Kiểm tra trạng thái hook PreToolUse theo dự án hoặc toàn cục" },
   { type: "cli", surface: "cli", id: "oflow install", budget: "TERMINAL", cmd: "npx orca-flow@latest install --agents auto", en: "Install 11 surgical skills cleanly to Claude, Codex & AGY", vi: "Cài 11 skill gọn nhẹ sang Claude, Codex & AGY (có --dry-run)" },
-  { type: "cli", surface: "cli", id: "oflow init", budget: "TERMINAL", cmd: "oflow init --preset auto", en: "Attach guardrails to any repo (.orca-flow.json + AGENTS.md)", vi: "Gắn bộ guardrail vào repo bất kỳ (.orca-flow.json + AGENTS.md)" },
+  { type: "cli", surface: "cli", id: "oflow init", budget: "TERMINAL", cmd: "oflow init --preset auto", en: "Auto-detect pnpm/bun/yarn & origin/HEAD; scaffold config + AGENTS.md", vi: "Tự nhận pnpm/bun/yarn & origin/HEAD; tạo .orca-flow.json + AGENTS.md" },
+  { type: "cli", surface: "cli", id: "oflow init --stealth", budget: "TERMINAL", cmd: "oflow init --stealth", en: "Zero-footprint setup inside .git/orca-flow/ (promote later via --promote)", vi: "Cài ẩn hoàn toàn trong .git/orca-flow/ (nâng cấp lên team bằng --promote)" },
   { type: "cli", surface: "cli", id: "oflow agents", budget: "TERMINAL", cmd: "oflow agents set claude,codex", en: "Switch 1, 2, or 3 active agents (solo / duo / tri) & review routing", vi: "Bật 1, 2 hoặc 3 AI (solo / duo / tri) & luồng review tương ứng" },
-  { type: "cli", surface: "cli", id: "oflow doctor", budget: "TERMINAL", cmd: "oflow doctor", en: "Diagnose Node >= 20.12, git, skill sync, guard hook & baseBranch", vi: "Kiểm tra Node >= 20.12, git, skill sync, hook guard & baseBranch" },
+  { type: "cli", surface: "cli", id: "oflow doctor", budget: "TERMINAL", cmd: "oflow doctor", en: "Diagnose Node >= 20.12, git, skills, guard, stealth & orca-setup", vi: "Kiểm tra Node >= 20.12, git, skills, guard, chế độ stealth & orca-setup" },
   { type: "cli", surface: "cli", id: "oflow status", budget: "TERMINAL", cmd: "oflow status", en: "Inspect branch, verdict, checkpoints & effort ticket DAG readiness", vi: "Xem nhanh nhánh, verdict, checkpoint & DAG ticket sẵn sàng chạy" },
   { type: "cli", surface: "cli", id: "oflow slice", budget: "TERMINAL", cmd: "oflow slice --sync-github --dry-run", en: "Sync .scratch vertical slices to GitHub Issues with #N blockers", vi: "Đồng bộ danh sách slice từ .scratch lên GitHub Issues kèm phụ thuộc #N" },
   { type: "cli", surface: "cli", id: "oflow worker", budget: "TERMINAL", cmd: "oflow worker T-01 --mode standalone", en: "Spawn isolated git worktree (standalone or Orca) + agent launch command", vi: "Mở git worktree cô lập (độc lập hoặc qua Orca) kèm lệnh chạy AI" },
   { type: "cli", surface: "cli", id: "oflow worker --ready", budget: "TERMINAL", cmd: "oflow worker --ready --dry-run", en: "Launch conflict-free wave of unblocked tickets avoiding Touches: overlap", vi: "Phóng đợt ticket sẵn sàng song song, tự né xung đột file Touches:" },
   { type: "cli", surface: "cli", id: "oflow gate", budget: "TERMINAL", cmd: "oflow gate", en: "Run 300-line ratchet check, syntax/lint & cached Patch-ID seal", vi: "Chạy kiểm tra giới hạn 300 dòng, lint & lưu dấu cache Patch-ID" },
   { type: "cli", surface: "cli", id: "oflow gate --auto-shrink", budget: "TERMINAL", cmd: "oflow gate --auto-shrink", en: "Automatically shrink legacy ratchet baseline once files are refactored", vi: "Tự động thu gọn file baseline khi file cũ đã refactor dưới 300 dòng" },
-  { type: "cli", surface: "cli", id: "oflow hook", budget: "TERMINAL", cmd: "oflow hook install", en: "Install non-destructive pre-push hook (gate + outgoing secret scan)", vi: "Cài git hook pre-push an toàn (chạy gate + quét lộ secret)" },
+  { type: "cli", surface: "cli", id: "oflow hook", budget: "TERMINAL", cmd: "oflow hook install", en: "Install portable non-destructive pre-push hook (gate + secret scan)", vi: "Cài git hook pre-push di động (chạy gate + quét lộ secret)" },
   { type: "cli", surface: "cli", id: "oflow review", budget: "TERMINAL", cmd: "oflow review run", en: "Launch read-only peer/independent review & seal merge-base Patch-ID", vi: "Chạy review chỉ đọc & khóa dấu merge-base Patch-ID" },
-  { type: "cli", surface: "cli", id: "oflow review verify-ci", budget: "TERMINAL", cmd: "oflow review verify-ci", en: "Verify PR body patch-id seal & secret-free diff inside GitHub Actions", vi: "Xác thực dấu patch-id trên PR body & quét secret trong GitHub CI" },
-  { type: "cli", surface: "cli", id: "oflow pr", budget: "TERMINAL", cmd: "oflow pr", en: "Secret scan, verdict check & risk-labeled GitHub PR", vi: "Quét secret, kiểm verdict & mở GitHub PR theo rủi ro" },
+  { type: "cli", surface: "cli", id: "oflow review verify-ci", budget: "TERMINAL", cmd: "oflow review verify-ci", en: "Strict mode: require valid patch-id seal & secret-free PR diff in CI", vi: "Chế độ Strict: bắt buộc mọi PR có dấu patch-id hợp lệ trong GitHub CI" },
+  { type: "cli", surface: "cli", id: "verify-ci --mode advisory", budget: "TERMINAL", cmd: "oflow review verify-ci --mode advisory", en: "Mixed-team CI: pass unsealed manual PRs; strictly verify sealed AI PRs", vi: "CI cho team hỗn hợp: cho qua PR tay chưa seal; kiểm chặt PR AI có seal" },
+  { type: "cli", surface: "cli", id: "oflow pr", budget: "TERMINAL", cmd: "oflow pr", en: "Secret scan, verdict seal, auto --base branch & risk-labeled GitHub PR", vi: "Quét secret, khóa seal, tự nhận --base & mở GitHub PR theo rủi ro" },
   { type: "cli", surface: "cli", id: "oflow checkpoint", budget: "TERMINAL", cmd: "oflow checkpoint handoff", en: "Snapshot state & secret-checked handoff packet for 429 quota swap", vi: "Lưu snapshot & gói bàn giao chống lộ secret khi đổi AI lúc 429" },
   { type: "slash", surface: "slash", id: "/setup-project", budget: "AI CHAT", cmd: "/setup-project Configure critical paths and doctor checks for this repo", en: "Tailor repo criticalPaths & glossary after oflow init", vi: "Tinh chỉnh criticalPaths & glossary ngay sau oflow init" },
   { type: "slash", surface: "slash", id: "/grill-spec", budget: "AI CHAT", cmd: "/grill-spec Stress-test edge cases before creating tickets", en: "Interview & poke holes in feature spec before coding", vi: "Chất vấn spec tìm lỗ hổng thiết kế trước khi viết code" },

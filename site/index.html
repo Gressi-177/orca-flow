@@ -18,14 +18,14 @@
           <line x1="6" y1="3" x2="6" y2="15" /><circle cx="18" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M18 9a9 9 0 0 1-9 9" />
         </svg>
         <span>orca-flow</span>
-        <span class="brand-badge mono" data-i18n="brand.tag">v1.4.0</span>
+        <span class="brand-badge mono" data-i18n="brand.tag">v1.5.0</span>
       </a>
       <nav class="nav-links" aria-label="Main">
         <a href="#pillars" class="nav-link" data-i18n="nav.pillars">Pillars</a>
         <a href="#cinema" class="nav-link" data-i18n="nav.cinema">Lifecycle</a>
         <a href="#playbook" class="nav-link" data-i18n="nav.playbook">Playbook</a>
         <a href="#guardrails" class="nav-link" data-i18n="nav.guardrails">Guardrails</a>
-        <a href="#directory" class="nav-link" data-i18n="nav.skills">Catalog (34)</a>
+        <a href="#directory" class="nav-link" data-i18n="nav.skills">Catalog (36)</a>
       </nav>
       <div class="top-controls">
         <button id="cmdkBtn" class="ctrl-btn" type="button" aria-label="Open quick jump">
@@ -71,9 +71,9 @@
         <div class="cli-box">
           <div class="cli-tabs">
             <button class="tab-btn active" data-cli="audit" type="button" data-i18n="hero.modeAudit">Audit Sessions (0-Setup)</button>
-            <button class="tab-btn" data-cli="guard" type="button" data-i18n="hero.modeGuard">Lock PreToolUse + Git</button>
-            <button class="tab-btn" data-cli="install" type="button" data-i18n="hero.modeInstall">Sync 11 Skills</button>
-            <button class="tab-btn" data-cli="global" type="button" data-i18n="hero.modeGlobal">Global CLI</button>
+            <button class="tab-btn" data-cli="stealth" type="button" data-i18n="hero.modeStealth">Stealth Mode (0 Git Dirt)</button>
+            <button class="tab-btn" data-cli="guard" type="button" data-i18n="hero.modeGuard">Shared Repo + Guard</button>
+            <button class="tab-btn" data-cli="global" type="button" data-i18n="hero.modeGlobal">Step 0 Global Setup</button>
           </div>
           <div class="cli-line-row">
             <pre class="cli-pre"><code class="mono" id="heroCliCode">npx orca-flow@latest stats</code></pre>
@@ -82,8 +82,8 @@
         </div>
         <div class="hero-links">
           <a href="#pillars" class="hero-jump" data-i18n="hero.linkPillars">4 Core Pillars ↓</a>
-          <a href="#playbook" class="hero-jump" data-i18n="hero.linkRecipes">Usage Playbook ↓</a>
-          <a href="#directory" class="hero-jump" data-i18n="hero.linkCatalog">All 34 Commands -&gt;</a>
+          <a href="#playbook" class="hero-jump" data-i18n="hero.linkRecipes">Step 0 -> 4 Playbook ↓</a>
+          <a href="#directory" class="hero-jump" data-i18n="hero.linkCatalog">All 36 Commands -></a>
         </div>
       </div>
 
@@ -98,9 +98,9 @@
         </div>
         <div class="ade-grid">
           <div class="ade-sidebar">
-            <div class="ade-pane-lbl mono" data-i18n="ade.sidebar">WORKFLOWS (4)</div>
+            <div class="ade-pane-lbl mono" data-i18n="ade.sidebar">WORKFLOWS (5)</div>
             <div id="adeSidebarList"></div>
-            <div class="ade-hint mono" data-i18n="ade.clickHint">Click a scenario to inspect authentic v1.4.0 output</div>
+            <div class="ade-hint mono" data-i18n="ade.clickHint">Click a scenario to inspect authentic v1.5.0 output</div>
           </div>
           <div class="ade-terminal mono" id="adeTerminal"></div>
           <div class="ade-inspector">
@@ -126,14 +126,14 @@
         <article class="pillar-card">
           <div class="pillar-k mono" data-i18n="pil.p1k">01 · PRETOOLUSE BOUNDARY LOCK</div>
           <h3 class="pillar-t" data-i18n="pil.p1t">Stop cross-worktree path bleed before edits land</h3>
-          <p class="pillar-d" data-i18n="pil.p1d">Intercepts Write, Edit, MultiEdit, and Bash calls with exit code 2 — blocking writes outside the active git worktree, .env/key overwrites, and force-pushes to main.</p>
-          <div class="pillar-cmd mono">$ oflow guard install</div>
+          <p class="pillar-d" data-i18n="pil.p1d">Portable PreToolUse hooks intercept Write, Edit, MultiEdit &amp; Bash with exit code 2 — blocking cross-worktree writes, .env overwrites &amp; force-pushes across every repo.</p>
+          <div class="pillar-cmd mono">$ oflow guard install --global</div>
         </article>
         <article class="pillar-card">
           <div class="pillar-k mono" data-i18n="pil.p2k">02 · REBASE-SAFE PATCH-ID SEALS</div>
           <h3 class="pillar-t" data-i18n="pil.p2t">Clean rebases stay green; silent post-review edits fail CI</h3>
-          <p class="pillar-d" data-i18n="pil.p2d">Hashes git diff from merge-base using git patch-id --stable and embeds a signed verdict comment inside your PR body for server-side CI verification.</p>
-          <div class="pillar-cmd mono">$ oflow review verify-ci</div>
+          <p class="pillar-d" data-i18n="pil.p2d">Hashes git diff from merge-base using git patch-id --stable and verifies PR seals in strict or mixed-team --mode advisory CI.</p>
+          <div class="pillar-cmd mono">$ oflow review verify-ci --mode advisory</div>
         </article>
         <article class="pillar-card">
           <div class="pillar-k mono" data-i18n="pil.p3k">03 · ZERO-CONFIG .JSONL TELEMETRY</div>
@@ -142,10 +142,10 @@
           <div class="pillar-cmd mono">$ npx orca-flow@latest stats</div>
         </article>
         <article class="pillar-card">
-          <div class="pillar-k mono" data-i18n="pil.p4k">04 · STANDALONE WORKTREE WAVES</div>
-          <h3 class="pillar-t" data-i18n="pil.p4t">Parallel git worktrees without overlapping Touches: globs</h3>
-          <p class="pillar-d" data-i18n="pil.p4d">Creates isolated sibling git worktree checkouts with unique VERIFY_PORT assignments in any IDE or terminal, plus optional native Orca orchestration.</p>
-          <div class="pillar-cmd mono">$ oflow worker --ready --mode standalone</div>
+          <div class="pillar-k mono" data-i18n="pil.p4k">04 · STEALTH-TO-TEAM &amp; WORKTREES</div>
+          <h3 class="pillar-t" data-i18n="pil.p4t">Zero-footprint in .git/orca-flow/ + parallel worktrees</h3>
+          <p class="pillar-d" data-i18n="pil.p4d">Start solo with --stealth (zero files in git status, auto pnpm/bun/yarn &amp; origin/HEAD), dispatch conflict-free worktrees, and --promote when ready.</p>
+          <div class="pillar-cmd mono">$ oflow init --stealth &amp;&amp; oflow worker --ready</div>
         </article>
       </div>
     </section>
@@ -198,7 +198,7 @@
         <p class="sec-sub" data-i18n="pb.sub">Every action lives in one deterministic surface. Click a pill to jump to the catalog, or copy a workflow below.</p>
       </div>
       <div class="mental-strip">
-        <button class="mental-pill" data-surf-jump="cli" type="button"><span class="mental-k mono" style="color:var(--cyan);" data-i18n="pb.surfCli">$ TERMINAL (19 CLI)</span><span class="mental-d" data-i18n="pb.surfCliDesc">Run oflow commands in Terminal for stats, hooks, worktrees &amp; CI</span></button>
+        <button class="mental-pill" data-surf-jump="cli" type="button"><span class="mental-k mono" style="color:var(--cyan);" data-i18n="pb.surfCli">$ TERMINAL (21 CLI)</span><span class="mental-d" data-i18n="pb.surfCliDesc">Run oflow commands in Terminal for stats, hooks, worktrees &amp; CI</span></button>
         <button class="mental-pill" data-surf-jump="slash" type="button"><span class="mental-k mono" style="color:var(--violet);" data-i18n="pb.surfSlash">/ AI CHAT (7 /SLASH)</span><span class="mental-d" data-i18n="pb.surfSlashDesc">Paste /command in Claude Code, Codex, or AGY chat to plan &amp; slice</span></button>
         <button class="mental-pill" data-surf-jump="auto" type="button"><span class="mental-k mono" style="color:var(--green);" data-i18n="pb.surfAuto">AI AUTO (4 SKILLS)</span><span class="mental-d" data-i18n="pb.surfAutoDesc">Worker AI triggers TDD, debug &amp; real-app verify automatically</span></button>
       </div>
@@ -268,6 +268,7 @@
               <button class="sig-chip safe active" data-agent="claude" type="button">Claude</button>
               <button class="sig-chip safe active" data-agent="codex" type="button">Codex</button>
               <button class="sig-chip safe active" data-agent="antigravity" type="button">AGY</button>
+              <button id="stealthToggle" class="sig-chip" type="button" data-i18n="cfg.stealthChip">Stealth (.git)</button>
               <span class="pill cyan mono" id="rosterModePill">TRI · CROSS-VENDOR</span>
             </div>
           </div>
@@ -281,19 +282,19 @@
       <svg class="ch ch-l" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M6.5 0v13M0 6.5h13"/></svg>
       <svg class="ch ch-r" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M6.5 0v13M0 6.5h13"/></svg>
       <div class="sec-head">
-        <div class="eyebrow mono" data-i18n="dir.eyebrow">COMPLETE CHEAT-SHEET · 34 ASSETS</div>
+        <div class="eyebrow mono" data-i18n="dir.eyebrow">COMPLETE CHEAT-SHEET · 36 ASSETS</div>
         <h2 class="sec-title" data-i18n="dir.title">Every CLI command, /slash prompt, auto skill &amp; checklist.</h2>
       </div>
       <div class="dir-toolbar">
-        <input id="dirSearch" class="search-input mono" type="search" placeholder="Filter 34 assets..." aria-label="Filter catalog" />
+        <input id="dirSearch" class="search-input mono" type="search" placeholder="Filter 36 assets..." aria-label="Filter catalog" />
         <div class="btn-group">
-          <span id="dirCount" class="pill cyan mono">34 / 34</span>
-          <button class="tab-btn active" data-cat="all" type="button" data-i18n="dir.tabAll">All (34)</button>
-          <button class="tab-btn" data-cat="cli" type="button" data-i18n="dir.tabCli">Terminal CLI (19)</button>
+          <span id="dirCount" class="pill cyan mono">36 / 36</span>
+          <button class="tab-btn active" data-cat="all" type="button" data-i18n="dir.tabAll">All (36)</button>
+          <button class="tab-btn" data-cat="cli" type="button" data-i18n="dir.tabCli">Terminal CLI (21)</button>
           <button class="tab-btn" data-cat="slash" type="button" data-i18n="dir.tabSlash">Chat /Slash (7)</button>
           <button class="tab-btn" data-cat="auto" type="button" data-i18n="dir.tabAuto">AI Auto (4)</button>
           <button class="tab-btn" data-cat="check" type="button" data-i18n="dir.tabCheck">Checklists (4)</button>
-          <button id="dirExpandBtn" class="tab-btn" type="button" data-i18n="dir.expandAll">Show all 34</button>
+          <button id="dirExpandBtn" class="tab-btn" type="button" data-i18n="dir.expandAll">Show all 36</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -306,7 +307,7 @@
           <button id="dirResetBtn" class="tab-btn" type="button" data-i18n="dir.resetBtn">Reset Filter</button>
         </div>
       </div>
-      <div class="dir-foot mono"><span data-i18n="dir.rowHint">Click any row or Copy button to copy invocation</span><span>19 TERMINAL · 7 /SLASH · 4 AUTO · 4 CHECKLISTS</span></div>
+      <div class="dir-foot mono"><span data-i18n="dir.rowHint">Click any row or Copy button to copy invocation</span><span>21 TERMINAL · 7 /SLASH · 4 AUTO · 4 CHECKLISTS</span></div>
     </section>
   </main>
 

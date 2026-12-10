@@ -6,8 +6,8 @@ import { CATALOG } from "../site/data.js";
 import { KIT_ROOT, KIT_VERSION, parseFrontmatter } from "../src/config.mjs";
 import { discoverKitSkills } from "../src/install.mjs";
 
-test("all 11 skills and 4 checklists exist at v1.4.0 with portable paths and correct invocation mode", () => {
-  assert.equal(KIT_VERSION, "1.4.0");
+test("all 11 skills and 4 checklists exist at v1.5.0 with portable paths and correct invocation mode", () => {
+  assert.equal(KIT_VERSION, "1.5.0");
   const skills = discoverKitSkills(KIT_ROOT);
   assert.equal(skills.length, 11);
 
@@ -17,7 +17,7 @@ test("all 11 skills and 4 checklists exist at v1.4.0 with portable paths and cor
   for (const s of skills) {
     const body = readFileSync(join(s.dir, "SKILL.md"), "utf8");
     const fm = parseFrontmatter(body);
-    assert.equal(fm.version, "1.4.0", `Skill ${s.name} should be version 1.4.0`);
+    assert.equal(fm.version, "1.5.0", `Skill ${s.name} should be version 1.5.0`);
     assert.doesNotMatch(body, /\/Users\/|\/home\/[a-z]/i, `Hardcoded user home path in ${s.name}`);
   }
 
@@ -26,8 +26,8 @@ test("all 11 skills and 4 checklists exist at v1.4.0 with portable paths and cor
   }
 });
 
-test("landing page has 34 catalog entries, zero CDN scripts, and complete EN and VI translations for every data-i18n key", async () => {
-  assert.equal(CATALOG.length, 34);
+test("landing page has 36 catalog entries, zero CDN scripts, and complete EN and VI translations for every data-i18n key", async () => {
+  assert.equal(CATALOG.length, 36);
   const html = readFileSync(join(KIT_ROOT, "site", "index.html"), "utf8");
   assert.doesNotMatch(html, /cdn\.jsdelivr\.net/i, "Landing page should not depend on external CDN scripts");
   const i18nJs = readFileSync(join(KIT_ROOT, "site", "i18n.js"), "utf8");
