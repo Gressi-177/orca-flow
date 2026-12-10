@@ -1,6 +1,6 @@
 ---
 name: proto-spike
-version: 1.5.1
+version: 1.6.0
 description: Build a throwaway prototype spike to settle an empirical UI or logic fork before locking the spec or production code.
 disable-model-invocation: true
 ---

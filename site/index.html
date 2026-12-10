@@ -18,14 +18,14 @@
           <line x1="6" y1="3" x2="6" y2="15" /><circle cx="18" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M18 9a9 9 0 0 1-9 9" />
         </svg>
         <span>orca-flow</span>
-        <span class="brand-badge mono" data-i18n="brand.tag">v1.5.1</span>
+        <span class="brand-badge mono" data-i18n="brand.tag">v1.6.0</span>
       </a>
       <nav class="nav-links" aria-label="Main">
         <a href="#pillars" class="nav-link" data-i18n="nav.pillars">Pillars</a>
         <a href="#cinema" class="nav-link" data-i18n="nav.cinema">Lifecycle</a>
         <a href="#playbook" class="nav-link" data-i18n="nav.playbook">Playbook</a>
         <a href="#guardrails" class="nav-link" data-i18n="nav.guardrails">Guardrails</a>
-        <a href="#directory" class="nav-link" data-i18n="nav.skills">Catalog (36)</a>
+        <a href="#directory" class="nav-link" data-i18n="nav.skills">Catalog (37)</a>
       </nav>
       <div class="top-controls">
         <button id="cmdkBtn" class="ctrl-btn" type="button" aria-label="Open quick jump">
@@ -83,7 +83,7 @@
         <div class="hero-links">
           <a href="#pillars" class="hero-jump" data-i18n="hero.linkPillars">4 Core Pillars ↓</a>
           <a href="#playbook" class="hero-jump" data-i18n="hero.linkRecipes">Step 0 -> 4 Playbook ↓</a>
-          <a href="#directory" class="hero-jump" data-i18n="hero.linkCatalog">All 36 Commands -></a>
+          <a href="#directory" class="hero-jump" data-i18n="hero.linkCatalog">All 37 Commands -></a>
         </div>
       </div>
 
@@ -100,7 +100,7 @@
           <div class="ade-sidebar">
             <div class="ade-pane-lbl mono" data-i18n="ade.sidebar">WORKFLOWS (5)</div>
             <div id="adeSidebarList"></div>
-            <div class="ade-hint mono" data-i18n="ade.clickHint">Click a scenario to inspect authentic v1.5.1 output</div>
+            <div class="ade-hint mono" data-i18n="ade.clickHint">Click a scenario to inspect authentic v1.6.0 output</div>
           </div>
           <div class="ade-terminal mono" id="adeTerminal"></div>
           <div class="ade-inspector">
@@ -198,7 +198,7 @@
         <p class="sec-sub" data-i18n="pb.sub">Every action lives in one deterministic surface. Click a pill to jump to the catalog, or copy a workflow below.</p>
       </div>
       <div class="mental-strip">
-        <button class="mental-pill" data-surf-jump="cli" type="button"><span class="mental-k mono" style="color:var(--cyan);" data-i18n="pb.surfCli">$ TERMINAL (21 CLI)</span><span class="mental-d" data-i18n="pb.surfCliDesc">Run oflow commands in Terminal for stats, hooks, worktrees &amp; CI</span></button>
+        <button class="mental-pill" data-surf-jump="cli" type="button"><span class="mental-k mono" style="color:var(--cyan);" data-i18n="pb.surfCli">$ TERMINAL (22 CLI)</span><span class="mental-d" data-i18n="pb.surfCliDesc">Run oflow commands in Terminal for stats, hooks, worktrees &amp; CI</span></button>
         <button class="mental-pill" data-surf-jump="slash" type="button"><span class="mental-k mono" style="color:var(--violet);" data-i18n="pb.surfSlash">/ AI CHAT (7 /SLASH)</span><span class="mental-d" data-i18n="pb.surfSlashDesc">Paste /command in Claude Code, Codex, or AGY chat to plan &amp; slice</span></button>
         <button class="mental-pill" data-surf-jump="auto" type="button"><span class="mental-k mono" style="color:var(--green);" data-i18n="pb.surfAuto">AI AUTO (4 SKILLS)</span><span class="mental-d" data-i18n="pb.surfAutoDesc">Worker AI triggers TDD, debug &amp; real-app verify automatically</span></button>
       </div>
@@ -282,19 +282,19 @@
       <svg class="ch ch-l" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M6.5 0v13M0 6.5h13"/></svg>
       <svg class="ch ch-r" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M6.5 0v13M0 6.5h13"/></svg>
       <div class="sec-head">
-        <div class="eyebrow mono" data-i18n="dir.eyebrow">COMPLETE CHEAT-SHEET · 36 ASSETS</div>
+        <div class="eyebrow mono" data-i18n="dir.eyebrow">COMPLETE CHEAT-SHEET · 37 ASSETS</div>
         <h2 class="sec-title" data-i18n="dir.title">Every CLI command, /slash prompt, auto skill &amp; checklist.</h2>
       </div>
       <div class="dir-toolbar">
-        <input id="dirSearch" class="search-input mono" type="search" placeholder="Filter 36 assets..." aria-label="Filter catalog" />
+        <input id="dirSearch" class="search-input mono" type="search" placeholder="Filter 37 assets..." aria-label="Filter catalog" />
         <div class="btn-group">
-          <span id="dirCount" class="pill cyan mono">36 / 36</span>
-          <button class="tab-btn active" data-cat="all" type="button" data-i18n="dir.tabAll">All (36)</button>
-          <button class="tab-btn" data-cat="cli" type="button" data-i18n="dir.tabCli">Terminal CLI (21)</button>
+          <span id="dirCount" class="pill cyan mono">37 / 37</span>
+          <button class="tab-btn active" data-cat="all" type="button" data-i18n="dir.tabAll">All (37)</button>
+          <button class="tab-btn" data-cat="cli" type="button" data-i18n="dir.tabCli">Terminal CLI (22)</button>
           <button class="tab-btn" data-cat="slash" type="button" data-i18n="dir.tabSlash">Chat /Slash (7)</button>
           <button class="tab-btn" data-cat="auto" type="button" data-i18n="dir.tabAuto">AI Auto (4)</button>
           <button class="tab-btn" data-cat="check" type="button" data-i18n="dir.tabCheck">Checklists (4)</button>
-          <button id="dirExpandBtn" class="tab-btn" type="button" data-i18n="dir.expandAll">Show all 36</button>
+          <button id="dirExpandBtn" class="tab-btn" type="button" data-i18n="dir.expandAll">Show all 37</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -307,7 +307,7 @@
           <button id="dirResetBtn" class="tab-btn" type="button" data-i18n="dir.resetBtn">Reset Filter</button>
         </div>
       </div>
-      <div class="dir-foot mono"><span data-i18n="dir.rowHint">Click any row or Copy button to copy invocation</span><span>21 TERMINAL · 7 /SLASH · 4 AUTO · 4 CHECKLISTS</span></div>
+      <div class="dir-foot mono"><span data-i18n="dir.rowHint">Click any row or Copy button to copy invocation</span><span>22 TERMINAL · 7 /SLASH · 4 AUTO · 4 CHECKLISTS</span></div>
     </section>
   </main>
 

@@ -2,6 +2,14 @@
 
 All notable changes to `orca-flow` (`oflow`) are documented in this file.
 
+## [1.6.0] — 2026-12-10
+
+### Added
+- **Update Checker & 1-Command Upgrade (`src/upgrade.mjs`, `oflow upgrade`)**:
+  - `oflow upgrade` checks npm for the latest release and updates the global CLI + synced skills cleanly (`oflow upgrade --local` detects `pnpm`/`bun`/`yarn`/`npm` lockfiles to update project `devDependencies`; `--check`, `--dry-run`, `--json`, and `--force` supported).
+  - 12-hour cached non-intrusive TTY update reminder (auto-skipped in CI, tests, and `--json` / hook / guard subcommands; disable with `OFLOW_NO_UPDATE_CHECK=1`).
+  - `oflow doctor` now checks npm version freshness (`--offline` to skip network check).
+
 ## [1.5.1] — 2026-12-10
 
 ### Fixed

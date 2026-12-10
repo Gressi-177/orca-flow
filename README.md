@@ -105,7 +105,7 @@ oflow stats --days 7
 | `oflow install [--agents all\|auto\|<list>] [--prune] [--dry-run] [--force]` | Sync 11 skills cleanly across selected agent directories |
 | `oflow init [--agents all\|auto\|<list>] [--lead <agent>] [--preset ...] [--tracker ...] [--stealth\|--promote]` | Auto-detect `pnpm`/`bun`/`yarn`, worktree repo & `origin/HEAD`; scaffold root files or zero-footprint `.git/orca-flow/` (`--stealth` / `--promote`) |
 | `oflow agents [status\|set <agents\|auto\|all>] [--lead ...] [--review-mode ...]` | Inspect host agents, switch 1/2/3-agent topology, and show review routing |
-| `oflow doctor [--strict] [--json] [--no-custom]` | Read-only check of Node >= 20.12, git, skill sync, PreToolUse guard, stealth config, `orca-setup` & `baseBranch` |
+| `oflow doctor [--strict] [--json] [--offline] [--no-custom]` | Read-only check of Node >= 20.12, latest npm version, git, skill sync, PreToolUse guard, `orca-setup` & `baseBranch` |
 | `oflow status [--json]` | Inspect branch state, review verdict, checkpoints, and `.scratch` ticket DAG readiness |
 | `oflow slice --sync-github [--effort <e>] [--dry-run]` | Sync local `.scratch` vertical slices to GitHub Issues with `#N` dependency rewriting |
 | `oflow worker (<ticket>\|#<n>\|--ready) [--mode auto\|standalone\|orca] [--dry-run]` | Dispatch single or conflict-free parallel worktrees (`git worktree` standalone or `orca`) |
@@ -115,7 +115,8 @@ oflow stats --days 7
 | `oflow pr [--title ...] [--closes <n>] [--dry-run] [--json]` | Classify `fast`/`standard`/`critical` lane, auto-target `--base`, link `Closes #N`, embed `orca-flow-verdict` seal |
 | `oflow checkpoint <save\|check\|list\|handoff>` | Atomic `O_EXCL`-locked git checkpoints & secret-safe cross-vendor handoffs |
 | `oflow site [--port 4173] [--check]` | Serve the zero-dependency interactive bilingual (`EN` / `VI`) docs & simulator |
-| `oflow --version` | Print installed `orca-flow` version (`v1.5.1`) |
+| `oflow upgrade [--check] [--local] [--agents ...] [--dry-run]` | Check for updates on npm and upgrade global CLI + skills (or repo `package.json` lockfile via `--local`) |
+| `oflow --version` | Print installed `orca-flow` version (`v1.6.0`) |
 
 ## Roadmap & Changelog
 

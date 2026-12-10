@@ -1,6 +1,6 @@
 # orca-flow Roadmap (`v1.0` -> `v3.0`)
 
-> **Mục tiêu / Direction:** Sau khi hoàn thành trọn vẹn chuỗi **`v1.0 → v1.5`** (multi-topology, `npx`, hooks, CI seal, wave dispatch, GitHub tracker, stats telemetry, `PreToolUse` guard, `--stealth` / `--promote`, `verify-ci --mode advisory`), `orca-flow` bước sang chu kỳ mới **`v2.0 → v3.0`** tập trung vào **remote compute đa máy, Linear/Jira & smart routing, sandbox proof-sealed PR, và guardrail kiến trúc cơ học** — giữ vững 4 bất biến: **0 dependencies, <= 300 dòng code/module, tối đa 11 skills, parity 1/2/3+ AI**.
+> **Mục tiêu / Direction:** Sau khi hoàn thành trọn vẹn chuỗi **`v1.0 → v1.6`** (multi-topology, `npx`, hooks, CI seal, wave dispatch, GitHub tracker, stats telemetry, `PreToolUse` guard, `--stealth` / `--promote`, `verify-ci --mode advisory`, `oflow upgrade`), `orca-flow` bước sang chu kỳ mới **`v2.0 → v3.0`** tập trung vào **remote compute đa máy, Linear/Jira & smart routing, sandbox proof-sealed PR, và guardrail kiến trúc cơ học** — giữ vững 4 bất biến: **0 dependencies, <= 300 dòng code/module, tối đa 11 skills, parity 1/2/3+ AI**.
 
 ## Architectural Guardrails (Permanent Non-Goals)
 
@@ -13,7 +13,7 @@
 
 | Version | Theme | Key CLI / Modules | Status | Effort |
 |---|---|---|---|---|
-| **v1.0.0 – v1.5.0** | Core, Guard, Standalone, Stealth & Team CI | `agents`, `doctor`, `guard`, `hook`, `verify-ci --mode advisory`, `--stealth/--promote`, `wave`, `stats` | **Done** | Shipped |
+| **v1.0.0 – v1.6.0** | Core, Guard, Standalone, Stealth, Team CI & Upgrade | `agents`, `doctor`, `guard`, `hook`, `verify-ci --mode advisory`, `--stealth/--promote`, `wave`, `upgrade` | **Done** | Shipped |
 | **v2.0.0** | Multi-Host Orca Compute & Pluggable Vendors | `oflow worker --on <server>`, `cursor` / `opencode` in `VENDORS` | **Next (P0)** | 3–4 days |
 | **v2.1.0** | Linear / Jira Native Trackers & Smart Router | `src/tracker-linear.mjs`, `Agent: smart` ROI-driven vendor routing | **Planned (P1)** | 2–3 days |
 | **v2.2.0** | Ephemeral Preview Sandboxes & Proof-Sealed PRs | `oflow verify --preview`, `verify-manifest.json` sealed in PR & CI | **Planned (P1)** | 3–4 days |
@@ -21,7 +21,7 @@
 
 ---
 
-## Shipped Foundation (`v1.0.0` – `v1.5.0` · `Done`)
+## Shipped Foundation (`v1.0.0` – `v1.6.0` · `Done`)
 
 - **`v1.0.0` Multi-Topology Core**: 1/2/3-agent topologies (`oflow agents`, `agy` alias, `--agents auto`), read-only `oflow doctor`, `oflow status` DAG cycle detector, 3-lane `oflow pr`, pre-LLM secret shield, `oflow gate --update-baseline`.
 - **`v1.1.0` Distribution, Hooks & CI Seal**: 1-line `npx` packaging + `.github/workflows/release.yml`, non-destructive `oflow hook` (`pre-push` chaining), and server-side `oflow review verify-ci` verifying PR body `patch-id` seals.
@@ -29,6 +29,7 @@
 - **`v1.3.0` GitHub Tracker & ROI Benchmark**: `oflow worker #42` / `gh:42`, `oflow slice --sync-github`, auto `Closes #N` in `oflow pr`, and `oflow stats --dir --compare` comparing vendor cache hit & 1st-pass gate rates.
 - **`v1.4.0` `PreToolUse` Guard, Host Telemetry & Standalone Worktrees**: Claude `PreToolUse` exit-2 lock (`oflow guard`), zero-arg `oflow stats`, standalone `git worktree` waves (`oflow worker --mode standalone`), `oflow gate --auto-shrink`, Node `>= 20.12`.
 - **`v1.5.0` Zero-Footprint Stealth & Incremental Team Adoption**: `oflow init --stealth` / `--promote` (`.git/orca-flow/`), `oflow review verify-ci --mode advisory`, smart `pnpm`/`bun`/`yarn` + linked-worktree + `origin/HEAD` detection, portable hooks, auto `--base` in `oflow pr`, and `orca-setup` diagnostics in `oflow doctor`.
+- **`v1.6.0` Self-Serve Updates & Reviewer Failover**: Fixed `agy` CLI flags & automatic `oflow review run` failover (`v1.5.1`), added 12h-cached TTY update reminder, `oflow doctor` version freshness check, and 1-command `oflow upgrade [--local]` (`src/upgrade.mjs`).
 
 ---
 

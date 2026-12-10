@@ -194,7 +194,7 @@ function getCmdkItems() {
     ["02 · Vòng đời 4 Chặng", "02 · Lifecycle (4-Phase)", "JUMP", () => scrollToTarget("#cinema")],
     ["03 · Cách dùng & Mẫu Copy", "03 · Playbook & Recipes", "JUMP", () => scrollToTarget("#playbook")],
     ["04 · Cơ chế khóa & .orca-flow.json", "04 · Guardrails & Config", "JUMP", () => scrollToTarget("#guardrails")],
-    ["05 · Bảng tra cứu 36 mục", "05 · Catalog (36 Assets)", "JUMP", () => scrollToTarget("#directory")],
+    ["05 · Bảng tra cứu 37 mục", "05 · Catalog (37 Assets)", "JUMP", () => scrollToTarget("#directory")],
     ["Đổi Sáng / Tối", "Toggle Dark / Light Theme", "ACTION", toggleTheme],
     ["Switch Language: EN / VI", "Switch Language: EN / VI", "ACTION", () => setLang(state.lang === "en" ? "vi" : "en")]
   ].map(([vi, en, tag, fn]) => ({ label: state.lang === "vi" ? vi : en, tag, fn }));

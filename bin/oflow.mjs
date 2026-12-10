@@ -14,6 +14,7 @@ import { runSite } from "../src/site-server.mjs";
 import { runStats } from "../src/stats.mjs";
 import { runStatus } from "../src/status.mjs";
 import { runSlice } from "../src/tracker-github.mjs";
+import { maybeNotifyUpdate, runUpgrade } from "../src/upgrade.mjs";
 import { runWorker } from "../src/worker.mjs";
 
 const HELP = `orca-flow (oflow) v${KIT_VERSION} — Zero-dependency git guardrails, rebase-safe reviews & token audits
@@ -24,7 +25,7 @@ Usage:
   oflow install [--agents all|auto|<list>] [--prune] [--dry-run] [--force] [--home <dir>]
   oflow init [--agents all|auto|<list>] [--lead <agent>] [--preset auto|node-ts|python|go|rust|mobile|custom] [--tracker scratch|github|linear|jira] [--stealth|--promote]
   oflow agents [status|set <agents|auto|all>] [--lead <agent>] [--review-mode auto|cross-vendor|independent]
-  oflow doctor [--strict] [--json] [--no-custom] [--home <dir>]
+  oflow doctor [--strict] [--json] [--offline] [--no-custom] [--home <dir>]
   oflow status [--json]
   oflow slice --sync-github [--effort <e>] [--dry-run] Sync .scratch slices to GitHub Issues
   oflow worker (<ticket>|#<n>|gh:<n>|--ready) [--effort <e>] [--max <n>] [--agent claude|codex|agy] [--mode auto|standalone|orca] [--dry-run]
@@ -34,6 +35,7 @@ Usage:
   oflow pr [--title <t>] [--closes <n>] [--dry-run] [--json] 3-lane preflight, secret scan + seal + gh pr
   oflow checkpoint <save|check|list|handoff> [slug]    Atomic O_EXCL checkpoints & cross-vendor handoff
   oflow site [--port 4173] [--check]                   Serve bilingual EN/VI landing page
+  oflow upgrade [--check] [--local] [--agents ...] [--dry-run] Update CLI & skills (or repo lockfile)
   oflow --version                                      Print installed version
 `;
 
@@ -53,6 +55,7 @@ const COMMANDS = {
   checkpoint: runCheckpoint,
   stats: runStats,
   site: runSite,
+  upgrade: runUpgrade,
 };
 
 async function main() {
@@ -70,7 +73,9 @@ async function main() {
     console.error(`Unknown command "${cmd}". Run "oflow --help" for usage.`);
     return 2;
   }
-  return (await handler(rest)) ?? 0;
+  const code = (await handler(rest)) ?? 0;
+  await maybeNotifyUpdate(cmd, rest);
+  return code;
 }
 
 main()

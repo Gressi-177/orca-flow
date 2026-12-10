@@ -9,6 +9,7 @@ import { KIT_ROOT, KIT_VERSION, loadConfig } from "./config.mjs";
 import { gitCommonDir, gitRoot, resolveCommit } from "./git.mjs";
 import { claudeGuardStatus } from "./guard.mjs";
 import { discoverKitSkills } from "./install.mjs";
+import { checkUpdateStatus, compareSemver } from "./upgrade.mjs";
 import { hasOrcaCli } from "./worktree-runner.mjs";
 
 function hashSkillDir(dir) {
@@ -75,6 +76,7 @@ export function diagnoseEnvironment({
   home = os.homedir(),
   pathEnv = process.env.PATH ?? "",
   runCustomDoctor = true,
+  latestVersion = null,
 } = {}) {
   const checks = [];
   const [major, minor] = process.versions.node.split(".").map(Number);
@@ -84,6 +86,14 @@ export function diagnoseEnvironment({
       ? { id: "node", status: "ok", detail: `Node v${process.versions.node} (>= 20.12)` }
       : { id: "node", status: "fail", detail: `Node v${process.versions.node} (< 20.12 required)` },
   );
+
+  if (latestVersion) {
+    checks.push(
+      compareSemver(latestVersion, KIT_VERSION) > 0
+        ? { id: "version", status: "warn", detail: `update available: v${KIT_VERSION} -> v${latestVersion} (run "oflow upgrade")` }
+        : { id: "version", status: "ok", detail: `v${KIT_VERSION} (up to date)` },
+    );
+  }
 
   const root = gitRoot(cwd);
   checks.push(
@@ -193,20 +203,25 @@ export function diagnoseEnvironment({
   return { version: KIT_VERSION, ok: errors.length === 0, warnings, errors, checks };
 }
 
-export async function runDoctor(argv = [], { cwd = process.cwd(), home = os.homedir() } = {}) {
+export async function runDoctor(argv = [], { cwd = process.cwd(), home = os.homedir(), fetchFn = globalThis.fetch } = {}) {
   const { values } = parseArgs({
     args: argv,
     options: {
       json: { type: "boolean", default: false },
       strict: { type: "boolean", default: false },
+      offline: { type: "boolean", default: false },
       home: { type: "string" },
       "no-custom": { type: "boolean", default: false },
     },
   });
+  const resolvedHome = values.home ? resolve(values.home) : home;
+  const skipUpdateCheck = values.offline || process.env.OFLOW_NO_UPDATE_CHECK === "1" || (Boolean(process.env.NODE_TEST_CONTEXT) && fetchFn === globalThis.fetch);
+  const up = skipUpdateCheck ? null : await checkUpdateStatus({ home: resolvedHome, timeoutMs: 1500, fetchFn });
   const res = diagnoseEnvironment({
     cwd,
-    home: values.home ? resolve(values.home) : home,
+    home: resolvedHome,
     runCustomDoctor: !values["no-custom"],
+    latestVersion: up?.latest ?? null,
   });
   if (values.json) {
     console.log(JSON.stringify(res, null, 2));

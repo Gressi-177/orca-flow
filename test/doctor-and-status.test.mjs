@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -8,6 +8,7 @@ import { diagnoseEnvironment, runDoctor } from "../src/doctor.mjs";
 import { initRepo } from "../src/init.mjs";
 import { installKit } from "../src/install.mjs";
 import { collectStatus, runStatus, scanEfforts } from "../src/status.mjs";
+import { buildUpgradePlan, checkUpdateStatus, compareSemver, maybeNotifyUpdate, runUpgrade } from "../src/upgrade.mjs";
 import { buildWorkerPlan } from "../src/worker.mjs";
 
 function git(cwd, ...args) {
@@ -110,6 +111,101 @@ test("scanEfforts, collectStatus, runStatus, and buildWorkerPlan classify ticket
     assert.equal(await runStatus([], { cwd: repo }), 2);
     assert.throws(() => buildWorkerPlan(".scratch/auth/issues/01-schema.md", { cwd: repo }), /Circular Blocked-by/);
   } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test("compareSemver, checkUpdateStatus caching/offline, doctor version warn, TTY notify, and runUpgrade work cleanly", async () => {
+  assert.equal(compareSemver("1.6.0", "1.5.1"), 1);
+  assert.equal(compareSemver("v1.5.1", "1.5.1"), 0);
+  assert.equal(compareSemver("1.5.1", "2.0.0"), -1);
+
+  const home = mkdtempSync(join(tmpdir(), "oflow-up-home-"));
+  const repo = mkdtempSync(join(tmpdir(), "oflow-up-repo-"));
+  try {
+    git(repo, "init", "-b", "main");
+    git(repo, "config", "user.email", "test@example.com");
+    git(repo, "config", "user.name", "Test");
+    writeFileSync(join(repo, "package.json"), JSON.stringify({ devDependencies: { "orca-flow": "^1.5.0" } }));
+    writeFileSync(join(repo, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
+    initRepo({ dir: repo, preset: "custom", agents: "agy" });
+    installKit({ home, agents: "agy", skipOrca: true });
+    mkdirSync(join(home, ".gemini"), { recursive: true });
+
+    let fetchCount = 0;
+    const mockFetch = async () => {
+      fetchCount++;
+      return { ok: true, json: async () => ({ version: "9.9.0" }) };
+    };
+    const first = await checkUpdateStatus({ currentVersion: "1.6.0", home, fetchFn: mockFetch });
+    assert.equal(first.source, "network");
+    assert.equal(first.updateAvailable, true);
+    assert.equal(first.latest, "9.9.0");
+    assert.equal(fetchCount, 1);
+    assert.equal(existsSync(join(home, ".agents", ".orca-flow-update.json")), true);
+
+    // Within TTL: served from cache without calling fetchFn again
+    const cached = await checkUpdateStatus({ currentVersion: "1.6.0", home, fetchFn: mockFetch });
+    assert.equal(cached.source, "cache");
+    assert.equal(cached.updateAvailable, true);
+    assert.equal(fetchCount, 1);
+
+    // Offline with expired TTL falls back gracefully to stale-cache (or offline when no cache)
+    const stale = await checkUpdateStatus({
+      currentVersion: "1.6.0",
+      home,
+      ttlMs: -1,
+      fetchFn: async () => { throw new Error("ENOTFOUND"); },
+    });
+    assert.equal(stale.source, "stale-cache");
+    const noCacheHome = mkdtempSync(join(tmpdir(), "oflow-up-empty-"));
+    try {
+      const offline = await checkUpdateStatus({ currentVersion: "1.6.0", home: noCacheHome, fetchFn: async () => { throw new Error("offline"); } });
+      assert.equal(offline.source, "offline");
+      assert.equal(offline.updateAvailable, false);
+    } finally {
+      rmSync(noCacheHome, { recursive: true, force: true });
+    }
+
+    // runDoctor reports version warn when latest > current
+    const docLogs = [];
+    const origLog = console.log;
+    console.log = (s) => docLogs.push(String(s));
+    try {
+      await runDoctor(["--no-custom", "--home", home], { cwd: repo, home, fetchFn: mockFetch });
+    } finally {
+      console.log = origLog;
+    }
+    assert.equal(docLogs.some((l) => l.includes("[WARN]") && l.includes("version") && l.includes("9.9.0")), true);
+
+    // maybeNotifyUpdate warns in interactive TTY and skips for --json / guard
+    const errs = [];
+    const origErr = console.error;
+    console.error = (s) => errs.push(String(s));
+    try {
+      await maybeNotifyUpdate("status", [], { home, isTTY: true, env: {}, fetchFn: mockFetch });
+      await maybeNotifyUpdate("status", ["--json"], { home, isTTY: true, env: {}, fetchFn: mockFetch });
+      await maybeNotifyUpdate("guard", [], { home, isTTY: true, env: {}, fetchFn: mockFetch });
+    } finally {
+      console.error = origErr;
+    }
+    assert.equal(errs.length, 1);
+    assert.match(errs[0], /v9\.9\.0.*oflow upgrade/);
+
+    // buildUpgradePlan & runUpgrade detect local pnpm-lock.yaml and run global steps
+    const localPlan = buildUpgradePlan({ cwd: repo, local: true });
+    assert.equal(localPlan.scope, "local");
+    assert.equal(localPlan.steps[0].bin, "pnpm");
+    assert.deepEqual(localPlan.steps[0].args, ["up", "orca-flow", "--latest"]);
+
+    const executed = [];
+    const execMock = (bin, args) => executed.push(`${bin} ${args.join(" ")}`);
+    assert.equal(await runUpgrade(["--dry-run"], { cwd: repo, home, fetchFn: mockFetch, execFn: execMock }), 0);
+    assert.equal(executed.length, 0);
+    assert.equal(await runUpgrade([], { cwd: repo, home, fetchFn: mockFetch, execFn: execMock }), 0);
+    assert.deepEqual(executed, ["npm install -g orca-flow@latest", "oflow install --agents auto"]);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
     rmSync(repo, { recursive: true, force: true });
   }
 });
