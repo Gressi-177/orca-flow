@@ -48,6 +48,7 @@ test("initRepo detects node-ts and python stacks and creates AGENTS.md + CLAUDE.
     assert.equal(existsSync(join(pyRepo, ".scratch", "NOW.md")), true);
     assert.equal(lstatSync(join(pyRepo, "CLAUDE.md")).isSymbolicLink(), true);
     assert.equal(readlinkSync(join(pyRepo, "CLAUDE.md")), "AGENTS.md");
+    assert.match(readFileSync(join(pyRepo, "AGENTS.md"), "utf8"), /## Commits\n\n- Use Conventional Commits/);
 
     writeFileSync(join(nodeRepo, "package.json"), "{\"name\":\"web-demo\"}\n");
     const nodeRes = initRepo({ dir: nodeRepo, tracker: "github" });
@@ -238,6 +239,7 @@ test("initRepo --with-ci scaffolds advisory/strict workflows, supports --promote
 
     assert.throws(() => initRepo({ dir: repoStealth, stealth: true, withCi: true }), /Cannot combine --stealth and --with-ci/);
     initRepo({ dir: repoStealth, preset: "custom", stealth: true });
+    assert.match(readFileSync(join(repoStealth, ".git", "orca-flow", "AGENTS.md"), "utf8"), /## Commits\n\n- Use Conventional Commits/);
     const promoted = initRepo({ dir: repoStealth, promote: true, withCi: true, ciMode: "strict" });
     assert.equal(promoted.withCi, true);
     assert.equal(existsSync(join(repoStealth, ".github", "workflows", "orca-flow.yml")), true);

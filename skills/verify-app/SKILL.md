@@ -1,6 +1,6 @@
 ---
 name: verify-app
-version: 1.7.0
+version: 1.7.1
 description: Prove changes on the real application surface (Web browser, HTTP server, CLI, or mobile emulator) with isolated ports/databases and captured artifacts.
 ---
 

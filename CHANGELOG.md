@@ -2,6 +2,12 @@
 
 All notable changes to `orca-flow` (`oflow`) are documented in this file.
 
+## [1.7.1] — 2026-12-12
+
+### Changed
+
+- `oflow init` and `oflow init --stealth` now include Conventional Commits guidance in newly generated `AGENTS.md` files.
+
 ## [1.7.0] — 2026-12-12
 
 ### Added

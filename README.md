@@ -197,7 +197,7 @@ oflow stats --days 7
 | `oflow checkpoint <save\|check\|list\|handoff>` | Atomic `O_EXCL`-locked git checkpoints & secret-safe cross-vendor handoffs |
 | `oflow site [--port 4173] [--check]` | Serve the zero-dependency interactive bilingual (`EN` / `VI`) docs & simulator |
 | `oflow upgrade [--check] [--local] [--agents ...] [--dry-run]` | Check for updates on npm and upgrade global CLI + skills (or repo `package.json` lockfile via `--local`) |
-| `oflow --version` | Print installed `orca-flow` version (`v1.7.0`) |
+| `oflow --version` | Print installed `orca-flow` version (`v1.7.1`) |
 
 ## Roadmap & Changelog
 

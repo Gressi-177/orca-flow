@@ -1,6 +1,6 @@
 ---
 name: resume
-version: 1.7.0
+version: 1.7.1
 description: Resume an interrupted ticket or hand off work across Claude, Codex, and Antigravity after re-proving real repository state.
 disable-model-invocation: true
 ---
