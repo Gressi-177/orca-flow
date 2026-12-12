@@ -23,7 +23,8 @@ Usage:
   oflow stats [<file.jsonl>|--dir <dir>|--days <n>|--all] [--compare] [--strict] [--json]
   oflow guard <install|uninstall|status|check> [--global] [--json]  Claude Code PreToolUse boundary lock
   oflow install [--agents all|auto|<list>] [--prune] [--dry-run] [--force] [--home <dir>]
-  oflow init [--agents all|auto|<list>] [--lead <agent>] [--preset auto|node-ts|python|go|rust|mobile|custom] [--tracker scratch|github|linear|jira] [--stealth|--promote] [--with-ci] [--ci-mode advisory|strict]
+  oflow init [--agents all|auto|<list>] [--lead <agent>] [--preset auto|node-ts|python|go|rust|mobile|custom] [--tracker scratch|github|linear|jira] [--stealth|--promote] [--cleanup-shared] [--with-ci] [--ci-mode advisory|strict] [--dry-run]
+    --stealth migrates an existing shared config and copies scratch data into Git metadata.
   oflow agents [status|set <agents|auto|all>] [--lead <agent>] [--review-mode auto|cross-vendor|independent]
   oflow doctor [--strict] [--json] [--offline] [--no-custom] [--home <dir>]
   oflow status [--json]

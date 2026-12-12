@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { runGate } from "../src/gate.mjs";
 import { buildWorkerPlan } from "../src/worker.mjs";
@@ -71,6 +72,50 @@ test("buildWorkerPlan supports agy/auto aliases, --agent override, and rejects d
     assert.equal(overridden.ticket.agent, "antigravity");
     assert.equal(overridden.ticket.model, "default");
     assert.equal(overridden.args.includes("--model"), false);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test("worker capacity ignores 100 historical dispatches and counts active pages", () => {
+  const repo = mkdtempSync(join(tmpdir(), "oflow-worker-capacity-"));
+  try {
+    git(repo, "init", "-b", "main");
+    writeFileSync(join(repo, ".orca-flow.json"), JSON.stringify({
+      orcaRepo: "name:demo",
+      baseBranch: "main",
+      agents: { maxConcurrentWorkers: 3 },
+    }));
+    const issues = join(repo, ".scratch", "demo", "issues");
+    mkdirSync(issues, { recursive: true });
+    writeFileSync(join(issues, "01-demo.md"), "# Demo\nAgent: codex\nStatus: ready-for-agent\n");
+    writeFileSync(join(repo, "orca"), `#!/usr/bin/env node
+const args = process.argv.slice(2);
+if (!args.includes("worker-list")) process.exit(1);
+const active = args[args.indexOf("--terminal-state") + 1] === "active";
+const secondPage = args[args.indexOf("--cursor") + 1] === "next";
+const workers = !active
+  ? Array.from({ length: 100 }, () => ({ liveness: "dead", terminalState: "released" }))
+  : process.env.OFLOW_TEST_BUSY ? Array.from({ length: secondPage ? 1 : 2 }, () => ({})) : [];
+const nextCursor = active && process.env.OFLOW_TEST_BUSY && !secondPage ? "next" : undefined;
+console.log(JSON.stringify({ ok: true, result: { workers, nextCursor } }));
+`, { mode: 0o755 });
+
+    const cli = fileURLToPath(new URL("../bin/oflow.mjs", import.meta.url));
+    const run = (args, busy) => execFileSync(process.execPath, [cli, "worker", "--mode", "orca", ...args], {
+      cwd: repo,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      env: { ...process.env, PATH: repo + delimiter + process.env.PATH, OFLOW_TEST_BUSY: busy ? "1" : "" },
+    });
+    const wave = ["--ready", "--effort", "demo", "--json"];
+    const free = JSON.parse(run(wave, false));
+    assert.equal(free.slots, 3);
+    assert.equal(free.selected.length, 1);
+    const full = JSON.parse(run([...wave, "--max", "3"], true));
+    assert.equal(full.slots, 0);
+    assert.deepEqual(full.selected, []);
+    assert.throws(() => run([".scratch/demo/issues/01-demo.md"], true), /Active Orca workers \(3\) reached limit/);
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }

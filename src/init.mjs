@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 import { normalizeAgent, parseAgentList } from "./agents.mjs";
 import { DEFAULT_CONFIG, detectBaseBranch, detectPackageManager, detectPreset, resolveProjectName } from "./config.mjs";
 import { gitCommonDir, gitRoot } from "./git.mjs";
+import { migrateSharedConfig } from "./init-stealth.mjs";
 import { writeAtomic } from "./lock.mjs";
 
 const PRESET_COMMANDS = {
@@ -181,17 +182,24 @@ function promoteStealthRepo(root, { dryRun = false, force = false, withCi = fals
   return { root, preset: config.gate?.preset || "auto", tracker: trackerType, agents: allowed, defaultLead: config.agents?.defaultLead, promoted: true, withCi, ciMode: withCi ? ciMode : null, dryRun, files: results };
 }
 
-export function initRepo({ dir = process.cwd(), preset = "auto", tracker = "scratch", agents = "all", lead, stealth = false, promote = false, withCi = false, ciMode = "advisory", dryRun = false, force = false } = {}) {
+export function initRepo({ dir = process.cwd(), preset = "auto", tracker = "scratch", agents = "all", lead, stealth = false, cleanupShared = false, promote = false, withCi = false, ciMode = "advisory", dryRun = false, force = false } = {}) {
   const root = resolve(dir);
   if (withCi && !VALID_CI_MODES.has(ciMode)) {
     throw new Error(`Invalid CI mode "${ciMode}". Use advisory or strict.`);
   }
+  if (cleanupShared && !stealth) throw new Error("--cleanup-shared requires --stealth.");
   if (stealth && promote) throw new Error("Cannot combine --stealth and --promote.");
   if (stealth && withCi) {
     throw new Error("Cannot combine --stealth and --with-ci (--stealth keeps git status clean; pass --with-ci to shared init or --promote).");
   }
   if (promote) return promoteStealthRepo(root, { dryRun, force, withCi, ciMode });
-  if (stealth && !gitRoot(root)) throw new Error("--stealth requires running inside a git repository.");
+  if (stealth) {
+    const repoRoot = gitRoot(root);
+    if (!repoRoot) throw new Error("--stealth requires running inside a git repository.");
+    if (existsSync(join(repoRoot, ".orca-flow.json"))) {
+      return migrateSharedConfig(repoRoot, { dryRun, cleanupShared, buildAgentsMd });
+    }
+  }
 
   const project = resolveProjectName(root);
   const resolvedPreset = preset === "auto" ? detectPreset(root) : preset;
@@ -273,6 +281,7 @@ export async function runInit(argv) {
       agents: { type: "string", default: "all" },
       lead: { type: "string" },
       stealth: { type: "boolean", default: false },
+      "cleanup-shared": { type: "boolean" },
       promote: { type: "boolean", default: false },
       "with-ci": { type: "boolean", default: false },
       "ci-mode": { type: "string" },
@@ -290,12 +299,13 @@ export async function runInit(argv) {
     lead: values.lead,
     stealth: values.stealth,
     promote: values.promote,
+    cleanupShared: values["cleanup-shared"],
     withCi,
     ciMode,
     dryRun: values["dry-run"],
     force: values.force,
   });
-  const modeTag = res.promoted ? ", promoted" : (res.stealth ? ", stealth" : "");
+  const modeTag = res.promoted ? ", promoted" : (res.migrated ? ", migrated to stealth" : res.stealth ? ", stealth" : "");
   const ciTag = res.withCi ? `, ci=${res.ciMode}` : "";
   console.log(`oflow init (${res.preset}, tracker=${res.tracker}, agents=${res.agents.join(",")}${modeTag}${ciTag}${res.dryRun ? ", dry-run" : ""}) -> ${res.root}`);
   for (const f of res.files) console.log(`  ${f.status.padEnd(12)} ${f.path}`);

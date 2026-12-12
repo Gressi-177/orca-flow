@@ -2,6 +2,19 @@
 
 All notable changes to `orca-flow` (`oflow`) are documented in this file.
 
+## [1.7.0] — 2026-12-12
+
+### Added
+
+- `oflow init --stealth` migrates existing shared settings, agent instructions, and scratch tickets into the Git common directory. It backs up the shared config before removing it and stops if destination files contain different data.
+- `oflow init --stealth --cleanup-shared` also backs up and removes the shared workflow files and migrated default scratch data. Use `--dry-run` to preview the migration and cleanup.
+
+### Fixed
+
+- Count only active workers across all pages, respect available capacity, and reconcile merged tickets before dispatch.
+- Limit review retries, focus follow-up reviews on changes where safe, and carry non-blocking notes into pull requests.
+- Record review usage and improve worker selection when a configured CLI is missing.
+
 ## [1.6.0] — 2026-12-10
 
 ### Added

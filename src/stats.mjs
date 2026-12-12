@@ -19,7 +19,7 @@ function classifyCommand(cmd, target) {
 }
 
 function blankStats() {
-  return { peak: 0, totalInput: 0, cachedInput: 0, gate: 0, check: 0, review: 0, subagents: 0, skills: new Set() };
+  return { peak: 0, billableTokens: 0, totalInput: 0, cachedInput: 0, gate: 0, check: 0, review: 0, subagents: 0, skills: new Set() };
 }
 
 function calcCacheHitRate(stat) {
@@ -53,6 +53,7 @@ export async function analyzeTranscript(transcriptPath, { cwd } = {}) {
   let vendor = "unknown";
 
   for (const file of [abs, ...subFiles]) {
+    let previousTotal = 0;
     const rl = createInterface({ input: createReadStream(file), crlfDelay: Infinity });
     for await (const line of rl) {
       if (!line.trim()) continue;
@@ -70,6 +71,7 @@ export async function analyzeTranscript(transcriptPath, { cwd } = {}) {
         const inp = rec.input_tokens ?? 0;
         const cached = rec.cache_read_tokens ?? 0;
         target.peak = Math.max(target.peak, inp);
+        target.billableTokens += inp + (rec.output_tokens ?? 0);
         target.totalInput += inp;
         target.cachedInput += cached;
         for (const call of Array.isArray(rec.tool_calls) ? rec.tool_calls : []) {
@@ -88,6 +90,13 @@ export async function analyzeTranscript(transcriptPath, { cwd } = {}) {
         if (rec.type === "event_msg" && rec.payload?.type === "token_count") {
           const info = rec.payload?.info;
           const last = info?.last_token_usage;
+          const total = info?.total_token_usage?.total_tokens;
+          if (Number.isFinite(total)) {
+            target.billableTokens += Math.max(0, total - previousTotal);
+            previousTotal = Math.max(previousTotal, total);
+          } else if (last) {
+            target.billableTokens += (last.input_tokens ?? 0) + (last.output_tokens ?? 0);
+          }
           const ctx = last
             ? (last.input_tokens ?? 0) + (last.cached_input_tokens ?? 0)
             : (info?.total_token_usage?.input_tokens ?? 0);
@@ -124,6 +133,7 @@ export async function analyzeTranscript(transcriptPath, { cwd } = {}) {
         const cached = usage?.cache_read_input_tokens ?? 0;
         const ctx = (usage?.input_tokens ?? 0) + (usage?.cache_creation_input_tokens ?? 0) + cached;
         target.peak = Math.max(target.peak, ctx);
+        target.billableTokens += ctx + (usage?.output_tokens ?? 0);
         target.totalInput += ctx;
         target.cachedInput += cached;
         for (const call of Array.isArray(content) ? content : []) {

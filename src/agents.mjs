@@ -55,7 +55,7 @@ export function normalizeAgent(raw) {
   return canonical;
 }
 
-function hasExecutable(bin, pathEnv) {
+export function hasExecutable(bin, pathEnv) {
   const dirs = String(pathEnv || "").split(delimiter).filter(Boolean);
   const exts = process.platform === "win32" ? ["", ".exe", ".cmd", ".bat"] : [""];
   for (const dir of dirs) {

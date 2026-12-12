@@ -1,6 +1,7 @@
+import { availableWorker, getActiveWorkerCount, resolveWorkerMode, syncMerged } from "./dispatch-checks.mjs";
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { normalizeAgent } from "./agents.mjs";
 import { KIT_ROOT, loadConfig } from "./config.mjs";
@@ -8,7 +9,7 @@ import { scanEfforts } from "./status.mjs";
 import { materializeGithubIssue, parseGithubIssueRef } from "./tracker-github.mjs";
 import { checkWaveConflicts, findScopeOverlap, formatWaveReport, parseTouches } from "./wave.mjs";
 
-import { dispatchStandaloneWorktree, hasOrcaCli } from "./worktree-runner.mjs";
+import { dispatchStandaloneWorktree } from "./worktree-runner.mjs";
 
 const CLAUDE_MODELS = {
   sonnet: "sonnet",
@@ -136,6 +137,9 @@ export function buildWorkerPlan(ticketInput, { type = "feat", cwd = process.cwd(
 
   const { root, config } = loadConfig(cwd);
   const ticket = parseTicket(absTicket, config, { agentOverride: agent });
+  if (/^(done|merged|resolved)\b/i.test(extractField(ticket.text, "Status") || "")) {
+    throw new Error("Ticket already completed: " + ticketPath);
+  }
   checkBlockers(absTicket, ticket.blockers);
 
   const identity = deriveWorkerIdentity(ticketPath);
@@ -179,13 +183,16 @@ export function buildWorkerPlan(ticketInput, { type = "feat", cwd = process.cwd(
     ? "cross-vendor"
     : "independent fresh-context";
   const setupNote = config.commands.bootstrap && config.commands.bootstrap !== "true" ? `Ensure deps (${config.commands.bootstrap}). ` : "";
+  const scopePath = materialized || config.tracker.dir?.startsWith("/") ? absTicket : relative(root, absTicket);
   const brief = [
-    `Read ~/.agents/skills/build-ticket/SKILL.md (fallback: ${skillRef}) and follow it for ${relTicket}.`,
+    `Read ${skillRef} (fallback: ~/.agents/skills/build-ticket/SKILL.md) and follow it for ${relTicket}.`,
     `${setupNote}Rename branch to ${type}/${name}. Use ${config.verifyIsolation.portEnv}=${verifyPort} when running verify.`,
-    `Do not spawn nested orchestrators. Run oflow gate, ${reviewKind} oflow review run --author ${ticket.agent}, open PR with oflow pr, then report worker_done and stop.`,
+    "Keep edits inside Touches. Do not spawn nested orchestrators. Run oflow gate.",
+    `Run ${reviewKind} oflow review run --author ${ticket.agent} --ticket ${JSON.stringify(scopePath)} with --transcript for each available worker transcript.`,
+    "On budget exhaustion report remaining findings and stop. Otherwise open the approved PR with oflow pr, then report worker_done and stop.",
   ].join(" ");
 
-  return { root, config, ticket, name, verifyPort, args, brief };
+  return { root, config, ticket, ticketPath: absTicket, name, verifyPort, args, brief };
 }
 
 /**
@@ -215,7 +222,8 @@ export function planReadyWave({ cwd = process.cwd(), effort, max, type = "feat",
     }
   }
 
-  const cap = max !== undefined ? max : Math.max(0, config.agents.maxConcurrentWorkers - activeCount);
+  const availableSlots = Math.max(0, config.agents.maxConcurrentWorkers - activeCount);
+  const cap = Math.min(max ?? availableSlots, availableSlots);
   const wave = checkWaveConflicts(readyTickets, activeTickets, { maxSlots: cap });
   const plans = wave.selected.map((item) => ({
     ...buildWorkerPlan(item.ticket.file, { type, cwd: root, agent, verifyPort: item.verifyPort, force: true }),
@@ -225,26 +233,7 @@ export function planReadyWave({ cwd = process.cwd(), effort, max, type = "feat",
   return { root, config, slots: cap, plans, deferred: wave.deferred };
 }
 
-function getActiveWorkerCount() {
-  try {
-    const raw = execFileSync("orca", ["orchestration", "worker-list", "--json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-    const parsed = JSON.parse(raw);
-    const list = parsed?.result?.workers ?? [];
-    return list.filter((w) => w.liveness === "live" || !w.settled).length;
-  } catch {
-    return 0;
-  }
-}
-
-function resolveWorkerMode(rawMode = "auto", pathEnv = process.env.PATH ?? "") {
-  if (!["auto", "standalone", "orca"].includes(rawMode)) {
-    throw new Error(`--mode must be auto, standalone, or orca; got "${rawMode}".`);
-  }
-  if (rawMode === "standalone" || rawMode === "orca") return rawMode;
-  return hasOrcaCli(pathEnv) ? "orca" : "standalone";
-}
-
-function launchPlans(plans, { root, mode, type }) {
+function launchPlans(plans, { root, mode, type, agent, pathEnv }) {
   if (mode === "standalone") {
     for (const plan of plans) {
       const res = dispatchStandaloneWorktree(plan, { root, type });
@@ -253,6 +242,12 @@ function launchPlans(plans, { root, mode, type }) {
     }
     return;
   }
+  plans = plans.map(plan => {
+    const chosen = availableWorker(plan.ticket.agent, plan.config.agents.allowedWorkers, pathEnv, agent);
+    if (chosen === plan.ticket.agent) return plan;
+    console.error("Worker executable unavailable. Using " + chosen + " for " + plan.name);
+    return buildWorkerPlan(plan.ticketPath, { cwd: root, type, agent: chosen, verifyPort: plan.verifyPort });
+  });
   execFileSync("git", ["fetch", "-q"], { cwd: root, stdio: "inherit" });
   for (const plan of plans) {
     execFileSync("orca", plan.args, { cwd: root, input: plan.brief, stdio: ["pipe", "inherit", "inherit"] });
@@ -276,6 +271,12 @@ export async function runWorker(argv, { cwd = process.cwd(), ghRunner, pathEnv =
     },
   });
   const mode = resolveWorkerMode(values.mode, pathEnv);
+  const launch = { mode, type: values.type, agent: values.agent, pathEnv };
+  const reconcile = () => {
+    if (values["dry-run"] || (values.json && values.ready) || mode === "standalone") return;
+    const { root, config } = loadConfig(cwd);
+    syncMerged(root, config, deriveWorkerIdentity, ghRunner, values.effort);
+  };
 
   if (values.ready) {
     if (positionals.length) throw new Error("Cannot combine a ticket path with --ready.");
@@ -286,6 +287,7 @@ export async function runWorker(argv, { cwd = process.cwd(), ghRunner, pathEnv =
         throw new Error(`--max must be a non-negative integer; got "${values.max}".`);
       }
     }
+    reconcile();
     const activeCount = values["dry-run"] || mode === "standalone" ? 0 : getActiveWorkerCount();
     const wave = planReadyWave({ cwd, effort: values.effort, max, type: values.type, agent: values.agent, activeCount });
     if (values.json || values["dry-run"]) {
@@ -296,7 +298,7 @@ export async function runWorker(argv, { cwd = process.cwd(), ghRunner, pathEnv =
       console.log("No conflict-free ready tickets to dispatch.");
       return 0;
     }
-    launchPlans(wave.plans, { root: wave.root, mode, type: values.type });
+    launchPlans(wave.plans, { root: wave.root, ...launch });
     return 0;
   }
 
@@ -305,6 +307,7 @@ export async function runWorker(argv, { cwd = process.cwd(), ghRunner, pathEnv =
     throw new Error("Usage: oflow worker (<ticket-path>|#<n>|gh:<n>|--ready) [--effort <e>] [--max <n>] [--agent claude|codex|agy] [--type feat|fix|chore|docs] [--mode auto|standalone|orca] [--force] [--dry-run]");
   }
 
+  reconcile();
   const plan = buildWorkerPlan(ticketPath, { cwd, type: values.type, agent: values.agent, force: values.force, ghRunner });
   if (values["dry-run"]) {
     if (mode === "standalone") {
@@ -323,6 +326,6 @@ export async function runWorker(argv, { cwd = process.cwd(), ghRunner, pathEnv =
       throw new Error(`Active Orca workers (${activeCount}) reached limit maxConcurrentWorkers=${maxWorkers}. Wait before starting more.`);
     }
   }
-  launchPlans([plan], { root: plan.root, mode, type: values.type });
+  launchPlans([plan], { root: plan.root, ...launch });
   return 0;
 }

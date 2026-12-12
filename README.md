@@ -124,6 +124,24 @@ oflow doctor                         # confirms [OK] ci-seal with fetch-depth: 0
 
 `--with-ci` defaults to `--ci-mode advisory` (allows unsealed manual PRs after secret scanning while strictly enforcing `patch-id` seals on AI PRs). Pass `--ci-mode strict` for 100% strict enforcement.
 
+**Switch an existing shared setup to stealth**
+
+```sh
+oflow init --stealth --dry-run
+oflow init --stealth
+```
+
+The migration preserves custom settings, copies `AGENTS.md` and scratch data to the Git common directory under `orca-flow/`, and moves the shared config out of the worktree after backing it up there. Existing local files with different contents block the migration. The original scratch files, agent instructions, PR template, and CI workflow remain available for the team to review. If `.orca-flow.json` is tracked, Git shows its deletion, and other worktrees with a shared config continue using it.
+
+To also remove the shared files from the current worktree:
+
+```sh
+oflow init --stealth --cleanup-shared --dry-run
+oflow init --stealth --cleanup-shared
+```
+
+This backs up and removes `AGENTS.md`, the `CLAUDE.md` symlink to it, the orca-flow CI workflow, the PR template, the issue-tracker guide, and migrated files from the default `.scratch/` tracker. Custom scratch directories and standalone `CLAUDE.md` files stay in place. Review the listed deletions before committing them to a shared branch.
+
 ### Step 2 — Spec & Conflict-Free Ticket Slicing (Lead AI Chat)
 
 1. `/grill-spec` — stress-test requirements and edge cases before coding.
@@ -179,7 +197,7 @@ oflow stats --days 7
 | `oflow checkpoint <save\|check\|list\|handoff>` | Atomic `O_EXCL`-locked git checkpoints & secret-safe cross-vendor handoffs |
 | `oflow site [--port 4173] [--check]` | Serve the zero-dependency interactive bilingual (`EN` / `VI`) docs & simulator |
 | `oflow upgrade [--check] [--local] [--agents ...] [--dry-run]` | Check for updates on npm and upgrade global CLI + skills (or repo `package.json` lockfile via `--local`) |
-| `oflow --version` | Print installed `orca-flow` version (`v1.6.0`) |
+| `oflow --version` | Print installed `orca-flow` version (`v1.7.0`) |
 
 ## Roadmap & Changelog
 

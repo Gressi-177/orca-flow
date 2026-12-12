@@ -1,3 +1,4 @@
+import { withReviewNotes } from "./review-policy.mjs";
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import { loadConfig } from "./config.mjs";
@@ -78,6 +79,7 @@ export async function runPr(argv, { cwd = process.cwd(), gitRunner, ghRunner, or
   if (pre.secrets.length > 0) {
     throw new Error(`Refusing PR: diff contains potential secret (${pre.secrets.join(", ")}).`);
   }
+  if (pre.verdict.state === "blocked") throw new Error("Resolve blocking findings before opening a PR.");
   if (!values["skip-review"] && pre.lane !== "fast" && pre.verdict.state !== "current") {
     throw new Error(`Review verdict is "${pre.verdict.state}" (${pre.verdict.detail ?? "run oflow review first"}).`);
   }
@@ -99,7 +101,8 @@ export async function runPr(argv, { cwd = process.cwd(), gitRunner, ghRunner, or
   let rawBody = values.body || `## Lane & Critical path\nLane: ${pre.lane}\nTouches critical path: ${criticalLine}\n\n## Verdict\n${verdictLine}`;
   const issueNum = values.closes?.replace(/^#/, "") || branch.match(/(?:^|\/)(?:issue|gh)-(\d+)(?:\b|-)/i)?.[1] || null;
   rawBody = withIssueLink(rawBody, issueNum);
-  const body = upsertVerdictSeal(rawBody, sealParams);
+  const notes = pre.verdict.state === "current" ? pre.verdict.stored.notes : [];
+  const body = upsertVerdictSeal(withReviewNotes(rawBody, notes), sealParams);
 
   const ghExec = ghRunner || ((args) => execFileSync("gh", args, { cwd: pre.root, encoding: "utf8" }));
   const gitExec = gitRunner || ((args) => execFileSync("git", args, { cwd: pre.root, stdio: "inherit" }));
@@ -136,7 +139,7 @@ export async function runPr(argv, { cwd = process.cwd(), gitRunner, ghRunner, or
   const existing = findOpenPr(branch, ghExec);
   if (existing) {
     const baseText = withIssueLink(values.body || existing.body || rawBody, issueNum);
-    const updatedBody = upsertVerdictSeal(baseText, sealParams);
+    const updatedBody = upsertVerdictSeal(withReviewNotes(baseText, notes), sealParams);
     const editArgs = ["pr", "edit", existing.url, "--body", updatedBody];
     if (values.title) editArgs.push("--title", values.title);
     ghExec(editArgs);

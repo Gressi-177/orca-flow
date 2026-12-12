@@ -1,6 +1,6 @@
 ---
 name: slice-tickets
-version: 1.6.0
+version: 1.7.0
 description: Break an approved spec into dependency-ordered vertical slices sized under 150k tokens and assigned across enabled agents.
 disable-model-invocation: true
 ---
@@ -9,10 +9,12 @@ disable-model-invocation: true
 
 Split `.scratch/<effort>/spec.md` into independent, verifiable vertical tickets (one ticket = one Orca worktree = one PR).
 
+Use one ticket and PR for a small coherent UI change. Split only independently verifiable work. Use Blocked by only for a required code dependency. Keep shared UI primitives separate from unrelated behavioral changes.
+
 ## Sizing & Risk beats size
 
 - Each ticket must fit comfortably inside one session (`< 150,000` tokens, `<= 4` subagents, `<= 2` `oflow gate` runs).
-- Small diffs (< 50 lines) with zero `riskTriggers` may stay inline for the Lead. Any change touching a public contract, cross-module boundary, auth/permissions, persistence/migration, concurrency/retries, or external webhooks must be a full ticket with cross-vendor review.
+- Small diffs (< 50 lines) with zero `riskTriggers` may stay inline for the Lead. Any change touching a public contract, cross-module boundary, auth/permissions, persistence/migration, concurrency/retries, or external webhooks must be a full ticket with independent review according to the enabled topology.
 
 ## Vendor assignment
 

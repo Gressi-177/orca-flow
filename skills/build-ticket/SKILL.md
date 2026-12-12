@@ -1,6 +1,6 @@
 ---
 name: build-ticket
-version: 1.6.0
+version: 1.7.0
 description: Execute one scoped ticket end-to-end inside an Orca worker across Claude, Codex, or Antigravity, prove it with real-app checks, run cross-vendor review, open the PR, and report worker_done.
 ---
 
@@ -25,5 +25,6 @@ Execute exactly one ticket inside an isolated Orca worktree under the `< 150,000
 6. **Independent review & Patch-id**:
    - Check triggered checklists: `oflow review checklists`.
    - Run review: `oflow review run --author <your-agent>` (automatically picks a cross-vendor peer in 2–3 agent repos, or fresh-context independent review in 1-agent repos; or record a peer verdict with `oflow review record --by agent:<reviewer>`).
-   - Fix P0/P1 findings (at most 1 re-review round); record P2s in the PR description. Never edit code after `oflow review check` passes without re-verifying.
+   - Include `--ticket <ticket-path>` and repeat `--transcript <path>` for available worker sessions. Reuse the same ticket on retries. Keep edits inside Touches. Record unrelated findings as backlog items.
+   - A blocked decision exits 3. Fix P0/P1 or broken acceptance criteria together and request one repair review by default. At the ticket budget or repair limit, report remaining findings to the Lead and stop. Optional P2s from approved-with-notes go into the PR automatically. Verify the current patch before opening the PR.
 7. **Open or Re-Seal PR & Report**: Run `oflow pr` (which runs secret scan, verifies `patch-id`, pushes, opens the PR or updates an existing open PR's `orca-flow-verdict` seal in-place after re-review, and links it via `orca reference add`), then call `orca orchestration worker_done --outcome succeeded` and stop.

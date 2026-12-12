@@ -20,7 +20,7 @@ export const DEFAULT_CONFIG = {
     maxConcurrentWorkers: 3,
     tokenBudget: 150000,
     maxGateRuns: 2,
-    maxRepairRounds: 3,
+    maxRepairRounds: 1,
     worktreeMode: "new-top-level",
   },
   commands: {

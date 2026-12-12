@@ -1,6 +1,6 @@
 export const I18N = {
   en: {
-    "brand.tag": "v1.6.0",
+    "brand.tag": "v1.7.0",
     "nav.pillars": "Architecture", "nav.seallab": "Patch-ID", "nav.guardrails": "Config", "nav.playbook": "Workflows", "nav.skills": "Registry (38)", "nav.cmdk": "Cmd+K",
     "hero.eyebrow": "DETERMINISTIC GIT GUARDRAILS · NODE >= 20.12 · ZERO NPM DEPS",
     "hero.lead": "Mechanical Git guardrails",
@@ -65,7 +65,7 @@ export const I18N = {
     "toast.copied": "Copied to clipboard"
   },
   vi: {
-    "brand.tag": "v1.6.0",
+    "brand.tag": "v1.7.0",
     "nav.pillars": "Kiến trúc", "nav.seallab": "Patch-ID", "nav.guardrails": "Cấu hình", "nav.playbook": "Quy trình", "nav.skills": "Danh mục (38)", "nav.cmdk": "Cmd+K",
     "hero.eyebrow": "HÀNG RÀO GIT CƠ HỌC · NODE >= 20.12 · ZERO NPM DEPS",
     "hero.lead": "Hàng rào Git cơ học",

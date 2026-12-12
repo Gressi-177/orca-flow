@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { detectInstalledAgents, parseAgentList, runAgents } from "../src/agents.mjs";
 import { loadConfig } from "../src/config.mjs";
@@ -243,5 +243,89 @@ test("initRepo --with-ci scaffolds advisory/strict workflows, supports --promote
     assert.equal(existsSync(join(repoStealth, ".github", "workflows", "orca-flow.yml")), true);
   } finally {
     rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("init --stealth migrates shared settings and scratch data after a dry run", () => {
+  const repo = mkdtempSync(join(tmpdir(), "oflow-migration-"));
+  try {
+    execFileSync("git", ["init", "-q", repo]);
+    initRepo({ dir: repo, agents: "codex", withCi: true });
+    const sharedPath = join(repo, ".orca-flow.json");
+    const localDir = join(repo, ".git", "orca-flow");
+    const original = JSON.parse(readFileSync(sharedPath, "utf8"));
+    original.tracker.dir = "custom-scratch";
+    original.commands.fullCheck = "custom test";
+    writeFileSync(sharedPath, JSON.stringify(original));
+    mkdirSync(join(repo, "custom-scratch", "effort", "issues"), { recursive: true });
+    const ticket = join("effort", "issues", "01-ticket.md");
+    writeFileSync(join(repo, "custom-scratch", ticket), "# Ticket\n");
+    writeFileSync(join(repo, "AGENTS.md"), "# Custom agent instructions\n");
+
+    const preview = initRepo({ dir: repo, stealth: true, dryRun: true });
+    assert.equal(preview.migrated, true);
+    assert.equal(existsSync(localDir), false);
+    assert.equal(existsSync(sharedPath), true);
+
+    mkdirSync(localDir, { recursive: true });
+    const localConfig = join(localDir, "config.json");
+    writeFileSync(localConfig, "{}");
+    assert.throws(() => initRepo({ dir: repo, stealth: true, force: true }), /would overwrite/);
+    assert.equal(readFileSync(localConfig, "utf8"), "{}");
+    assert.equal(existsSync(sharedPath), true);
+    rmSync(localConfig);
+
+    const result = initRepo({ dir: repo, stealth: true });
+    assert.equal(result.migrated, true);
+    assert.equal(existsSync(sharedPath), false);
+    const backup = result.files.find(({ status }) => status === "backed up");
+    assert.deepEqual(JSON.parse(readFileSync(join(repo, backup.path), "utf8")), original);
+    const loaded = loadConfig(repo);
+    assert.equal(loaded.stealth, true);
+    assert.equal(loaded.config.commands.fullCheck, "custom test");
+    assert.deepEqual(loaded.config.agents.allowedWorkers, ["codex"]);
+    assert.equal(readFileSync(join(loaded.config.tracker.dir, ticket), "utf8"), "# Ticket\n");
+    assert.equal(readFileSync(join(localDir, "AGENTS.md"), "utf8"), "# Custom agent instructions\n");
+    assert.equal(existsSync(join(repo, "custom-scratch", ticket)), true);
+    assert.equal(existsSync(join(repo, ".github", "workflows", "orca-flow.yml")), true);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test("init --stealth --cleanup-shared backs up and removes shared files", () => {
+  const repo = mkdtempSync(join(tmpdir(), "oflow-cleanup-"));
+  try {
+    execFileSync("git", ["init", "-q", repo]);
+    initRepo({ dir: repo, agents: "claude", withCi: true });
+    assert.throws(() => initRepo({ dir: repo, cleanupShared: true }), /requires --stealth/);
+
+    const workflow = ".github/workflows/orca-flow.yml";
+    const ticket = ".scratch/effort/issues/01-ticket.md";
+    const unrelated = ".github/workflows/other.yml";
+    mkdirSync(join(repo, ".scratch", "effort", "issues"), { recursive: true });
+    writeFileSync(join(repo, ticket), "# Ticket\n");
+    writeFileSync(join(repo, unrelated), "other");
+    const paths = [
+      ".orca-flow.json", "AGENTS.md", "CLAUDE.md", workflow, ticket,
+      ".github/pull_request_template.md", "docs/agents/issue-tracker.md",
+      ".scratch/NOW.md", ".scratch/inbox.md",
+    ];
+    const preview = initRepo({ dir: repo, stealth: true, cleanupShared: true, dryRun: true });
+    assert.deepEqual(preview.files.filter(({ status }) => status === "removed").map(({ path }) => path).sort(), paths.sort());
+    assert.equal(existsSync(join(repo, ".git", "orca-flow")), false);
+    assert.ok(paths.every((path) => existsSync(join(repo, path))));
+
+    const result = initRepo({ dir: repo, stealth: true, cleanupShared: true });
+    const backedUpConfig = result.files.find(({ path, status }) => status === "backed up" && path.endsWith("/.orca-flow.json"));
+    const backup = dirname(join(repo, backedUpConfig.path));
+    assert.ok(paths.every((path) => existsSync(join(backup, path))));
+    assert.equal(readlinkSync(join(backup, "CLAUDE.md")), "AGENTS.md");
+    assert.ok(paths.every((path) => !existsSync(join(repo, path))));
+    assert.equal(existsSync(join(repo, ".scratch")), false);
+    assert.equal(readFileSync(join(repo, unrelated), "utf8"), "other");
+    assert.equal(readFileSync(join(loadConfig(repo).config.tracker.dir, "effort", "issues", "01-ticket.md"), "utf8"), "# Ticket\n");
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
   }
 });
