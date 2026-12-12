@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { KIT_VERSION } from "../src/config.mjs";
 import { diagnoseEnvironment, runDoctor } from "../src/doctor.mjs";
 import { initRepo } from "../src/init.mjs";
 import { installKit } from "../src/install.mjs";
@@ -200,10 +201,19 @@ test("compareSemver, checkUpdateStatus caching/offline, doctor version warn, TTY
 
     const executed = [];
     const execMock = (bin, args) => executed.push(`${bin} ${args.join(" ")}`);
+    const agentsPath = join(repo, "AGENTS.md");
+    const originalAgents = "# Custom guidance\r\n\r\nKeep these instructions.";
+    writeFileSync(agentsPath, originalAgents);
     assert.equal(await runUpgrade(["--dry-run"], { cwd: repo, home, fetchFn: mockFetch, execFn: execMock }), 0);
     assert.equal(executed.length, 0);
+    assert.equal(readFileSync(agentsPath, "utf8"), originalAgents);
     assert.equal(await runUpgrade([], { cwd: repo, home, fetchFn: mockFetch, execFn: execMock }), 0);
     assert.deepEqual(executed, ["npm install -g orca-flow@latest", "oflow install --agents auto"]);
+    const updatedAgents = readFileSync(agentsPath, "utf8");
+    assert.ok(updatedAgents.startsWith(`${originalAgents}\r\n\r\n## Commits\r\n`));
+    assert.match(updatedAgents, /Use Conventional Commits/);
+    await runUpgrade(["--local"], { cwd: repo, home, fetchFn: mockFetch, execFn: execMock });
+    assert.equal(readFileSync(agentsPath, "utf8"), updatedAgents);
 
     // ci-seal diagnostics: ok without workflow, warn when missing fetch-depth: 0, ok when configured properly
     const noWf = diagnoseEnvironment({ cwd: repo, home, pathEnv: "", runCustomDoctor: false });
@@ -224,5 +234,38 @@ test("compareSemver, checkUpdateStatus caching/offline, doctor version warn, TTY
   } finally {
     rmSync(home, { recursive: true, force: true });
     rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test("upgrade adds guidance to an existing stealth project even when oflow is up to date", async () => {
+  const sandbox = mkdtempSync(join(tmpdir(), "oflow-up-stealth-"));
+  try {
+    git(sandbox, "init", "-b", "main");
+    const home = join(sandbox, "home");
+    const options = {
+      cwd: sandbox,
+      home,
+      fetchFn: async () => ({ ok: true, json: async () => ({ version: KIT_VERSION }) }),
+      execFn: () => assert.fail("an up-to-date CLI should not be reinstalled"),
+    };
+    const rootInstructions = join(sandbox, "AGENTS.md");
+    const original = "# Existing project instructions\n";
+    writeFileSync(rootInstructions, original);
+    await runUpgrade([], options);
+    assert.equal(readFileSync(rootInstructions, "utf8"), original);
+
+    initRepo({ dir: sandbox, preset: "custom", stealth: true });
+    const stealthInstructions = join(sandbox, ".git", "orca-flow", "AGENTS.md");
+    const customPolicy = `${original}\n## Commit policy\n\nUse project-specific messages.\n`;
+    writeFileSync(stealthInstructions, customPolicy);
+    await runUpgrade([], options);
+    assert.equal(readFileSync(stealthInstructions, "utf8"), customPolicy);
+
+    writeFileSync(stealthInstructions, original);
+    await runUpgrade([], options);
+    assert.ok(readFileSync(stealthInstructions, "utf8").startsWith(`${original}\n## Commits\n`));
+    assert.equal(readFileSync(rootInstructions, "utf8"), original);
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true });
   }
 });

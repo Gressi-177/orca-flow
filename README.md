@@ -196,8 +196,8 @@ oflow stats --days 7
 | `oflow pr [--title ...] [--closes <n>] [--update] [--dry-run] [--json]` | Classify `fast`/`standard`/`critical` lane, auto-target `--base`, link `Closes #N`, and embed or update `orca-flow-verdict` seal |
 | `oflow checkpoint <save\|check\|list\|handoff>` | Atomic `O_EXCL`-locked git checkpoints & secret-safe cross-vendor handoffs |
 | `oflow site [--port 4173] [--check]` | Serve the zero-dependency interactive bilingual (`EN` / `VI`) docs & simulator |
-| `oflow upgrade [--check] [--local] [--agents ...] [--dry-run]` | Check for updates on npm and upgrade global CLI + skills (or repo `package.json` lockfile via `--local`) |
-| `oflow --version` | Print installed `orca-flow` version (`v1.7.1`) |
+| `oflow upgrade [--check] [--local] [--agents ...] [--dry-run]` | Upgrade the global CLI and skills (or update the project dependency with `--local`) and append missing commit guidance to an existing oflow project's `AGENTS.md` |
+| `oflow --version` | Print installed `orca-flow` version (`v1.7.2`) |
 
 ## Roadmap & Changelog
 

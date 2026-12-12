@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import os from "node:os";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
+import { updateCommitGuidance } from "./commit-guidance.mjs";
 import { KIT_VERSION } from "./config.mjs";
 import { gitRoot } from "./git.mjs";
 import { writeAtomic } from "./lock.mjs";
@@ -150,21 +151,25 @@ export async function runUpgrade(argv = [], { cwd = process.cwd(), home = os.hom
   const commands = plan.steps.map((s) => `${s.bin} ${s.args.join(" ")}`);
 
   if (values.check || values["dry-run"]) {
+    const guidance = await updateCommitGuidance(plan.root, { dryRun: true });
     if (values.json) {
-      console.log(JSON.stringify({ ...status, scope: plan.scope, hasLocalDep: plan.hasLocalDep, commands }, null, 2));
+      console.log(JSON.stringify({ ...status, scope: plan.scope, hasLocalDep: plan.hasLocalDep, commands, ...(guidance && { guidance }) }, null, 2));
     } else {
       const tag = status.latest ? `latest=v${status.latest}` : "latest=offline";
       console.log(`orca-flow v${status.current} (${tag}, updateAvailable=${status.updateAvailable})`);
       for (const line of commands) console.log(`  next: ${line}`);
+      if (guidance) console.log(`  next: append commit guidance to ${guidance.path}`);
     }
     return 0;
   }
 
   if (!values.local && !values.force && status.latest && !status.updateAvailable) {
+    const guidance = await updateCommitGuidance(plan.root);
     if (values.json) {
-      console.log(JSON.stringify({ ...status, scope: plan.scope, upToDate: true, hasLocalDep: plan.hasLocalDep }, null, 2));
+      console.log(JSON.stringify({ ...status, scope: plan.scope, upToDate: true, hasLocalDep: plan.hasLocalDep, ...(guidance && { guidance }) }, null, 2));
     } else {
       console.log(`orca-flow is already up to date (v${status.current}). Pass --force to reinstall.`);
+      if (guidance) console.log(`Appended commit guidance to ${guidance.path}`);
       if (plan.hasLocalDep) {
         console.log('Tip: this repository also lists "orca-flow" in package.json; run "oflow upgrade --local" to update its lockfile.');
       }
@@ -183,6 +188,8 @@ export async function runUpgrade(argv = [], { cwd = process.cwd(), home = os.hom
       }
     }
   }
+  const guidance = await updateCommitGuidance(plan.root);
+  if (guidance && !values.json) console.log(`Appended commit guidance to ${guidance.path}`);
   if (!values.local && plan.hasLocalDep && !values.json) {
     console.log('Tip: this repository also lists "orca-flow" in package.json; run "oflow upgrade --local" to update its lockfile.');
   }

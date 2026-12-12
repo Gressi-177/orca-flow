@@ -2,6 +2,12 @@
 
 All notable changes to `orca-flow` (`oflow`) are documented in this file.
 
+## [1.7.2] — 2026-12-12
+
+### Changed
+
+- `oflow upgrade` appends missing Conventional Commits guidance to existing shared or stealth `AGENTS.md` files while preserving their existing content and recognized commit policies.
+
 ## [1.7.1] — 2026-12-12
 
 ### Changed

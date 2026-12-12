@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync }
 import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { normalizeAgent, parseAgentList } from "./agents.mjs";
+import { COMMIT_GUIDANCE } from "./commit-guidance.mjs";
 import { DEFAULT_CONFIG, detectBaseBranch, detectPackageManager, detectPreset, resolveProjectName } from "./config.mjs";
 import { gitCommonDir, gitRoot } from "./git.mjs";
 import { migrateSharedConfig } from "./init-stealth.mjs";
@@ -79,11 +80,7 @@ Project workflow is managed by \`orca-flow\` (\`.orca-flow.json\`).
 - Dispatch 1 ticket per Orca worktree: \`oflow worker <ticket>\` (max ${config.agents.maxConcurrentWorkers} concurrent)
 - Review & PR: \`oflow review run --deep\` -> \`oflow pr\` (never self-merge critical paths)
 
-## Commits
-
-- Use Conventional Commits with a concise English subject, for example \`fix(review): retry with the fallback reviewer\`. Use a lowercase type that reflects the change (\`feat\` for new features, \`fix\` for bug fixes). Scope is optional.
-- Mark breaking changes with \`!\` before the colon or a \`BREAKING CHANGE:\` footer.
-- Keep each commit focused on one purpose. Stage only task-related changes and review \`git diff --cached\` before committing.
+${COMMIT_GUIDANCE}
 
 ## Critical paths
 

@@ -1,6 +1,6 @@
 ---
 name: debug
-version: 1.7.1
+version: 1.7.2
 description: Diagnose an unknown bug or test failure by writing a minimal failing reproduction first, tracing the root cause, and verifying the fix.
 ---
 

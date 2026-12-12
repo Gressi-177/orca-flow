@@ -1,6 +1,6 @@
 ---
 name: lead-effort
-version: 1.7.1
+version: 1.7.2
 description: Coordinate one effort end-to-end as the Orca Lead across enabled workers (1, 2, or 3 vendors), waking on worker_done and gating merges safely.
 disable-model-invocation: true
 ---

@@ -1,6 +1,6 @@
 ---
 name: architecture
-version: 1.7.1
+version: 1.7.2
 description: Design deep modules with narrow interfaces and sketch two competing structural options before writing code across module boundaries.
 ---
 
